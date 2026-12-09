@@ -7,6 +7,7 @@ import {
   requireAdmin,
   validateDate,
 } from "../lib/admin-page.js";
+import { getOpenAttendanceSession } from "../lib/attendance-session.js";
 
 const TOTAL_MATERIALS = 22;
 const POINTS_PER_MATERIAL = 10;
@@ -18,17 +19,24 @@ function activityName(event) {
     : event.name;
 }
 
-function qrAttendancePanel(events, selectedTrainingId) {
+function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession) {
   if (!events.length) return "";
+  const active = Boolean(activeSession);
+  const materialNumber = activeSession?.material_number || 1;
+  const attendanceDate = activeSession?.attendance_date || selectedAttendanceDate;
+  const materialOptions = Array.from({ length: TOTAL_MATERIALS }, (_, index) => `<option value="${index + 1}"${index + 1 === materialNumber ? " selected" : ""}>Materi ${index + 1}</option>`).join("");
+  const sessionControls = active
+    ? `<div class="notice success" role="status">Sesi aktif · Materi ${materialNumber} · berakhir otomatis dalam 30 menit atau setelah semua peserta hadir. <strong id="session-countdown"></strong></div><form method="post" action="/admin/attendance/session" class="actions"><input type="hidden" name="action" value="close"><input type="hidden" name="training_id" value="${selectedTrainingId}"><input type="hidden" name="attendance_date" value="${escape(attendanceDate)}"><button class="button secondary" type="submit">Tutup sesi</button></form>`
+    : `<form method="post" action="/admin/attendance/session"><input type="hidden" name="action" value="start"><input type="hidden" name="training_id" value="${selectedTrainingId}"><div class="form-grid"><div class="field"><label for="qr-material-number">Pilih materi presensi *</label><select id="qr-material-number" name="material_number" required>${materialOptions}</select></div><div class="field"><label for="qr-attendance-date">Tanggal *</label><input id="qr-attendance-date" name="attendance_date" type="date" value="${escape(attendanceDate)}" required></div></div><div class="actions"><button class="button" type="submit">Mulai presensi</button></div></form>`;
   return `<section class="panel">
     <h2>Presensi cepat dengan QR</h2>
-    <p class="muted">Buka sesi berdasarkan kegiatan, materi, dan tanggal. Panitia memindai QR pribadi peserta dari kamera HP.</p>
+    <p class="muted">Kunci satu materi untuk satu sesi. Panitia memindai QR pribadi peserta dari kamera HP.</p>
     <div class="form-grid">
       <div class="field"><label for="qr-training-id">Kegiatan diklat *</label><select id="qr-training-id">${events.map((event) => `<option value="${event.id}"${event.id === selectedTrainingId ? " selected" : ""}>${escape(activityName(event))}</option>`).join("")}</select></div>
-      <div class="field"><label for="qr-material-number">Materi ke- *</label><select id="qr-material-number">${Array.from({ length: TOTAL_MATERIALS }, (_, index) => `<option value="${index + 1}">Materi ${index + 1}</option>`).join("")}</select></div>
-      <div class="field"><label for="qr-attendance-date">Tanggal *</label><input id="qr-attendance-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+      ${active ? `<div class="field"><label>Materi terkunci</label><input value="Materi ${materialNumber}" disabled></div><div class="field"><label>Tanggal terkunci</label><input value="${escape(attendanceDate)}" disabled></div>` : ""}
     </div>
-    <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button">Buka kamera scanner</button></div>
+    ${sessionControls}
+    <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button"${active ? "" : " disabled"}>${active ? "Buka kamera scanner" : "Mulai sesi untuk scan"}</button></div>
     <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
     <div id="qr-result" class="notice" hidden role="status"></div>
     <div id="qr-toast" class="qr-toast" hidden role="alert"></div>
@@ -37,8 +45,7 @@ function qrAttendancePanel(events, selectedTrainingId) {
     <script>
       (() => {
         const training = document.getElementById("qr-training-id");
-        const material = document.getElementById("qr-material-number");
-        const date = document.getElementById("qr-attendance-date");
+        const date = document.querySelector("[name='attendance_date']");
         const start = document.getElementById("start-qr-scanner");
         const reader = document.getElementById("qr-reader");
         const result = document.getElementById("qr-result");
@@ -46,6 +53,8 @@ function qrAttendancePanel(events, selectedTrainingId) {
         let scanner;
         let busy = false;
         let toastTimer;
+        const activeSession = ${active ? "true" : "false"};
+        const expiresAt = ${active ? `Date.parse("${activeSession.expires_at}")` : "0"};
         function showResult(message, success) {
           result.hidden = false;
           result.className = "notice " + (success ? "success" : "error");
@@ -68,34 +77,49 @@ function qrAttendancePanel(events, selectedTrainingId) {
           const form = new FormData();
           form.set("token", token);
           form.set("training_id", training.value);
-          form.set("material_number", material.value);
           form.set("attendance_date", date.value);
           try {
             const response = await fetch("/admin/attendance/scan", { method: "POST", body: form });
             const data = await response.json();
             showResult(data.message || "Scan selesai.", Boolean(data.ok));
             showToast(data.message || "Scan selesai.", Boolean(data.ok) && !data.duplicate);
+            if (data.closed) window.setTimeout(() => window.location.reload(), 1600);
           } catch {
             showResult("Scanner tidak dapat menghubungi server.", false);
           } finally {
             window.setTimeout(() => { busy = false; }, 1200);
           }
         }
-        training.addEventListener("change", updateCardLink);
+        training.addEventListener("change", () => {
+          updateCardLink();
+          window.location.href = "/admin/attendance?training_id=" + encodeURIComponent(training.value) + "&attendance_date=" + encodeURIComponent(date.value);
+        });
         start.addEventListener("click", async () => {
           if (scanner) return;
           reader.hidden = false;
           scanner = new Html5Qrcode("qr-reader");
           try {
-            await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, submitToken, () => {});
+            await scanner.start({ facingMode: "environment" }, { fps: 20, qrbox: { width: 300, height: 300 }, aspectRatio: 1.777, disableFlip: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } }, submitToken, () => {});
             start.textContent = "Kamera aktif";
             start.disabled = true;
           } catch {
             scanner = null;
             reader.hidden = true;
-            showResult("Kamera tidak dapat dibuka. Gunakan token manual atau izinkan akses kamera.", false);
+            showResult("Kamera tidak dapat dibuka. Izinkan akses kamera pada HP.", false);
           }
         });
+        if (activeSession) {
+          const countdown = document.getElementById("session-countdown");
+          const tick = () => {
+            const remaining = Math.max(0, expiresAt - Date.now());
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000).toString().padStart(2, "0");
+            countdown.textContent = `Sisa waktu ${minutes}:${seconds}`;
+            if (!remaining) window.location.reload();
+          };
+          tick();
+          window.setInterval(tick, 1000);
+        }
       })();
     </script>
   </section>`;
@@ -252,9 +276,12 @@ export async function onRequest(context) {
     : messageFromQuery(url);
   const requestedTrainingId = Number(url.searchParams.get("training_id"));
   const selectedTrainingId = events.some((event) => event.id === requestedTrainingId) ? requestedTrainingId : events[0]?.id;
+  const requestedAttendanceDate = url.searchParams.get("attendance_date") || new Date().toISOString().slice(0, 10);
+  const selectedAttendanceDate = validateDate(requestedAttendanceDate) ? requestedAttendanceDate : new Date().toISOString().slice(0, 10);
+  const activeSession = selectedTrainingId ? await getOpenAttendanceSession(env, selectedTrainingId, selectedAttendanceDate) : null;
   const graduationRows = selectedTrainingId ? await env.DB.prepare(
     "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
   ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
-  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
   return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
 }
