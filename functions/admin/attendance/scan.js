@@ -23,13 +23,13 @@ export async function onRequest({ request, env }) {
 
   const participant = await env.DB.prepare(
     `WITH ranked AS (
-      SELECT tp.training_id, tp.member_id,
+      SELECT tp.training_id, tp.member_id, tp.attendance_owner,
         ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 150) + 1 AS company_number,
         (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 150) / 50) + 1 AS platoon_number
       FROM training_participants tp
       WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
     )
-    SELECT t.member_id, m.full_name
+    SELECT t.member_id, m.full_name, r.attendance_owner
     FROM participant_qr_tokens t
     JOIN ranked r ON r.training_id = t.training_id AND r.member_id = t.member_id
     JOIN members m ON m.id = t.member_id
@@ -37,6 +37,33 @@ export async function onRequest({ request, env }) {
       AND r.company_number = ? AND r.platoon_number = ?`
   ).bind(trainingId, trainingId, parsed.token, session.company_number, session.platoon_number).first();
   if (!participant) return Response.json({ ok: false, message: "QR tidak valid untuk kegiatan ini." }, { status: 404 });
+  const operatorUsername = auth.session.username;
+  if (participant.attendance_owner && participant.attendance_owner !== operatorUsername) {
+    return Response.json({
+      ok: false,
+      message: `Peserta ini sudah ditugaskan kepada danton ${participant.attendance_owner}. Hanya danton tersebut yang dapat melakukan presensi.`,
+    }, { status: 409 });
+  }
+  if (!participant.attendance_owner && materialNumber !== 1) {
+    return Response.json({
+    ok: false,
+    message: "Peserta harus pertama kali dipindai pada Materi 1 agar danton penanggung jawab dapat ditetapkan.",
+    }, { status: 409 });
+  }
+  if (!participant.attendance_owner) {
+    await env.DB.prepare(
+      "UPDATE training_participants SET attendance_owner = ? WHERE training_id = ? AND member_id = ? AND attendance_owner IS NULL"
+    ).bind(operatorUsername, trainingId, participant.member_id).run();
+    const assigned = await env.DB.prepare(
+      "SELECT attendance_owner FROM training_participants WHERE training_id = ? AND member_id = ?"
+    ).bind(trainingId, participant.member_id).first();
+    if (assigned?.attendance_owner !== operatorUsername) {
+      return Response.json({
+        ok: false,
+        message: `Peserta ini sudah ditugaskan kepada danton ${assigned?.attendance_owner || "lain"}.`,
+      }, { status: 409 });
+    }
+  }
 
   const existing = await env.DB.prepare(
     "SELECT attendance_date FROM training_material_attendance WHERE training_id = ? AND member_id = ? AND material_number = ?"
@@ -46,7 +73,7 @@ export async function onRequest({ request, env }) {
       ok: true,
       duplicate: true,
       name: participant.full_name,
-      message: `${participant.full_name} sudah presensi untuk materi ini.`,
+      message: `${participant.full_name} sudah presensi untuk materi ini. Danton penanggung jawab: ${operatorUsername}.`,
     });
   }
 
@@ -77,7 +104,7 @@ export async function onRequest({ request, env }) {
     closed: completed,
     name: participant.full_name,
     message: completed
-      ? `${participant.full_name} tercatat hadir. Semua peserta sudah presensi, sesi ditutup otomatis.`
-      : `${participant.full_name} tercatat hadir.`,
+      ? `${participant.full_name} tercatat hadir. Danton ${operatorUsername} ditetapkan sebagai penanggung jawab. Semua peserta sudah presensi, sesi ditutup otomatis.`
+      : `${participant.full_name} tercatat hadir. Danton ${operatorUsername} ditetapkan sebagai penanggung jawab.`,
   });
 }
