@@ -19,21 +19,25 @@ function activityName(event) {
     : event.name;
 }
 
-function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession) {
+function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber) {
   if (!events.length) return "";
   const active = Boolean(activeSession);
   const materialNumber = activeSession?.material_number || 1;
   const attendanceDate = activeSession?.attendance_date || selectedAttendanceDate;
+  const companyNumber = activeSession?.company_number || selectedCompanyNumber;
+  const platoonNumber = activeSession?.platoon_number || selectedPlatoonNumber;
+  const companyOptions = Array.from({ length: companyCount }, (_, index) => `<option value="${index + 1}"${index + 1 === companyNumber ? " selected" : ""}>Kompi ${index + 1}</option>`).join("");
+  const platoonOptions = Array.from({ length: 3 }, (_, index) => `<option value="${index + 1}"${index + 1 === platoonNumber ? " selected" : ""}>Pleton ${index + 1} (maks. 30 peserta)</option>`).join("");
   const materialOptions = Array.from({ length: TOTAL_MATERIALS }, (_, index) => `<option value="${index + 1}"${index + 1 === materialNumber ? " selected" : ""}>Materi ${index + 1}</option>`).join("");
   const sessionControls = active
-    ? `<div class="notice success" role="status">Sesi aktif · Materi ${materialNumber} · berakhir otomatis dalam 30 menit atau setelah semua peserta hadir. <strong id="session-countdown"></strong></div><form method="post" action="/admin/attendance/session" class="actions"><input type="hidden" name="action" value="close"><input type="hidden" name="training_id" value="${selectedTrainingId}"><input type="hidden" name="attendance_date" value="${escape(attendanceDate)}"><button class="button secondary" type="submit">Tutup sesi</button></form>`
-    : `<form method="post" action="/admin/attendance/session"><input type="hidden" name="action" value="start"><input type="hidden" name="training_id" value="${selectedTrainingId}"><div class="form-grid"><div class="field"><label for="qr-material-number">Pilih materi presensi *</label><select id="qr-material-number" name="material_number" required>${materialOptions}</select></div><div class="field"><label for="qr-attendance-date">Tanggal *</label><input id="qr-attendance-date" name="attendance_date" type="date" value="${escape(attendanceDate)}" required></div></div><div class="actions"><button class="button" type="submit">Mulai presensi</button></div></form>`;
+    ? `<div class="notice success" role="status">Sesi aktif · Kompi ${companyNumber}, Pleton ${platoonNumber} · Materi ${materialNumber} · berakhir otomatis dalam 30 menit atau setelah semua peserta hadir. <strong id="session-countdown"></strong></div><form method="post" action="/admin/attendance/session" class="actions"><input type="hidden" name="action" value="close"><input type="hidden" name="training_id" value="${selectedTrainingId}"><input type="hidden" name="attendance_date" value="${escape(attendanceDate)}"><input type="hidden" name="company_number" value="${companyNumber}"><input type="hidden" name="platoon_number" value="${platoonNumber}"><button class="button secondary" type="submit">Tutup sesi</button></form>`
+    : `<form method="post" action="/admin/attendance/session"><input type="hidden" name="action" value="start"><input type="hidden" name="training_id" value="${selectedTrainingId}"><div class="form-grid"><div class="field"><label for="qr-company-number">Kompi *</label><select id="qr-company-number" name="company_number" required>${companyOptions}</select></div><div class="field"><label for="qr-platoon-number">Pleton *</label><select id="qr-platoon-number" name="platoon_number" required>${platoonOptions}</select></div><div class="field"><label for="qr-material-number">Pilih materi presensi *</label><select id="qr-material-number" name="material_number" required>${materialOptions}</select></div><div class="field"><label for="qr-attendance-date">Tanggal *</label><input id="qr-attendance-date" name="attendance_date" type="date" value="${escape(attendanceDate)}" required></div></div><div class="actions"><button class="button" type="submit">Mulai presensi</button></div></form>`;
   return `<section class="panel">
     <h2>Presensi cepat dengan QR</h2>
     <p class="muted">Kunci satu materi untuk satu sesi. Panitia memindai QR pribadi peserta dari kamera HP.</p>
     <div class="form-grid">
       <div class="field"><label for="qr-training-id">Kegiatan diklat *</label><select id="qr-training-id">${events.map((event) => `<option value="${event.id}"${event.id === selectedTrainingId ? " selected" : ""}>${escape(activityName(event))}</option>`).join("")}</select></div>
-      ${active ? `<div class="field"><label>Materi terkunci</label><input value="Materi ${materialNumber}" disabled></div><div class="field"><label>Tanggal terkunci</label><input value="${escape(attendanceDate)}" disabled></div>` : ""}
+      ${active ? `<div class="field"><label>Kompi terkunci</label><input value="Kompi ${companyNumber}, Pleton ${platoonNumber}" disabled></div><div class="field"><label>Materi terkunci</label><input value="Materi ${materialNumber}" disabled></div><div class="field"><label>Tanggal terkunci</label><input value="${escape(attendanceDate)}" disabled></div>` : ""}
     </div>
     ${sessionControls}
     <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button"${active ? "" : " disabled"}>${active ? "Buka kamera scanner" : "Mulai sesi untuk scan"}</button></div>
@@ -80,6 +84,8 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           form.set("token", token);
           form.set("training_id", training.value);
           form.set("attendance_date", date.value);
+          form.set("company_number", "${companyNumber}");
+          form.set("platoon_number", "${platoonNumber}");
           try {
             const response = await fetch("/admin/attendance/scan", { method: "POST", body: form });
             const data = await response.json();
@@ -312,10 +318,16 @@ export async function onRequest(context) {
   const selectedTrainingId = events.some((event) => event.id === requestedTrainingId) ? requestedTrainingId : events[0]?.id;
   const requestedAttendanceDate = url.searchParams.get("attendance_date") || new Date().toISOString().slice(0, 10);
   const selectedAttendanceDate = validateDate(requestedAttendanceDate) ? requestedAttendanceDate : new Date().toISOString().slice(0, 10);
-  const activeSession = selectedTrainingId ? await getOpenAttendanceSession(env, selectedTrainingId, selectedAttendanceDate) : null;
+  const selectedCompanyNumber = Math.max(1, Number(url.searchParams.get("company_number")) || 1);
+  const selectedPlatoonNumber = Math.min(3, Math.max(1, Number(url.searchParams.get("platoon_number")) || 1));
+  const eligibleCount = selectedTrainingId
+    ? await env.DB.prepare("SELECT COUNT(*) AS total FROM training_participants WHERE training_id = ? AND screening_status = 'lolos'").bind(selectedTrainingId).first()
+    : { total: 0 };
+  const companyCount = Math.max(1, Math.ceil(Number(eligibleCount?.total || 0) / 90));
+  const activeSession = selectedTrainingId ? await getOpenAttendanceSession(env, selectedTrainingId, selectedAttendanceDate, selectedCompanyNumber, selectedPlatoonNumber) : null;
   const graduationRows = selectedTrainingId ? await env.DB.prepare(
     "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
   ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
-  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
   return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
 }
