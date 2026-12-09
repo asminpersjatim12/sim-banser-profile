@@ -31,10 +31,10 @@ export async function adminDashboard(context) {
     ).bind(today).all(),
   ]);
   const stats = `<div class="stats">
-    <div class="stat-card"><span class="stat-label">Peserta diklat terdata</span><strong class="stat-value">${members.total}</strong></div>
-    <div class="stat-card"><span class="stat-label">Diklat berlangsung</span><strong class="stat-value">${events.total}</strong></div>
-    <div class="stat-card"><span class="stat-label">Surat tugas SKOLAT</span><strong class="stat-value">${letters.total}</strong></div>
-    <div class="stat-card"><span class="stat-label">Presensi hari ini</span><strong class="stat-value">${attendance.total}</strong></div>
+    <div class="stat-card"><span class="stat-icon" aria-hidden="true">P</span><div><span class="stat-label">Peserta diklat terdata</span><strong class="stat-value">${members.total}</strong></div></div>
+    <div class="stat-card"><span class="stat-icon" aria-hidden="true">D</span><div><span class="stat-label">Diklat berlangsung</span><strong class="stat-value">${events.total}</strong></div></div>
+    <div class="stat-card"><span class="stat-icon" aria-hidden="true">S</span><div><span class="stat-label">Surat tugas SKOLAT</span><strong class="stat-value">${letters.total}</strong></div></div>
+    <div class="stat-card"><span class="stat-icon" aria-hidden="true">✓</span><div><span class="stat-label">Presensi hari ini</span><strong class="stat-value">${attendance.total}</strong></div></div>
   </div>`;
   const modules = `<section aria-label="Modul SIM"><div class="module-grid">
     ${moduleCard("Database Anggota", "Lihat peserta diklat yang telah lolos screening administrasi.", "/admin/members", "Buka data anggota")}
