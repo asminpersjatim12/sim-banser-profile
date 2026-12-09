@@ -1,4 +1,5 @@
 import { escape, htmlResponse, redirectAfterPost, validateDate } from "./lib/admin-page.js";
+import { indonesiaKabupatenKota } from "./lib/indonesia-regions.js";
 
 const eastJavaSatkorcab = [
   ["SATKORCAB Kota Surabaya", "XII-01"], ["SATKORCAB Kabupaten Sidoarjo", "XII-02"],
@@ -48,6 +49,7 @@ const allowedDelegations = new Set([
   ...eastJavaSatkorcab.map(([name, code]) => `${name} (${code})`),
   ...otherProvinceSatkorwil.map(([name, code]) => `${name} (${code})`),
 ]);
+const allowedRegionNames = new Set(indonesiaKabupatenKota.map(({ name }) => name));
 
 function jakartaDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -72,6 +74,7 @@ function pageContent(trainings, specialUnits, selectedId, url) {
   const success = url.searchParams.has("submitted");
   const options = `<option value="">Pilih kegiatan diklat</option>${trainings.map((training) => `<option value="${training.id}" data-program-code="${escape(training.program_code)}"${String(training.id) === selectedId ? " selected" : ""}>${escape(trainingLabel(training))} · ${escape(training.starts_on)}</option>`).join("")}`;
   const specialUnitOptions = specialUnits.map((unit) => `<option value="${escape(unit.code)}">${escape(unit.name)} — ${escape(unit.description)}</option>`).join("");
+  const regionOptions = `<option value="">Pilih kabupaten / kota</option>${indonesiaKabupatenKota.map(({ name }) => `<option value="${escape(name)}">${escape(name)}</option>`).join("")}`;
   const delegationOptions = `<option value="">Pilih asal utusan</option>
     <optgroup label="42 Satkorcab Jawa Timur">${eastJavaSatkorcab.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>
     <optgroup label="Satkorwil Indonesia">${otherProvinceSatkorwil.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>`;
@@ -124,10 +127,10 @@ function pageContent(trainings, specialUnits, selectedId, url) {
         <div class="col-md-6"><label class="form-label fw-semibold" for="full_name">Nama lengkap *</label><input class="form-control" id="full_name" name="full_name" maxlength="160" autocomplete="name" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><select class="form-select" id="delegation" name="delegation" required>${delegationOptions}</select><div class="form-text">Pilih Satkorcab Jawa Timur atau Satkorwil dari provinsi lain.</div></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="whatsapp">Nomor WhatsApp *</label><input class="form-control" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="08xxxxxxxxxx" required></div>
-        <div class="col-md-6"><label class="form-label fw-semibold" for="birth_place">Tempat lahir *</label><input class="form-control" id="birth_place" name="birth_place" maxlength="100" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="birth_place">Tempat lahir *</label><select class="form-select" id="birth_place" name="birth_place" required>${regionOptions}</select></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="birth_date">Tanggal lahir *</label><input class="form-control" id="birth_date" name="birth_date" type="date" autocomplete="bday" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="national_id">NIK *</label><input class="form-control" id="national_id" name="national_id" type="text" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" autocomplete="off" required><div class="form-text">Masukkan 16 digit NIK.</div></div>
-        <div class="col-md-6"><label class="form-label fw-semibold" for="district">Kabupaten / kota *</label><input class="form-control" id="district" name="district" maxlength="120" autocomplete="address-level2" required></div>
+        <div class="col-12"><fieldset class="border rounded-3 p-3"><legend class="float-none w-auto px-2 fs-6 fw-semibold mb-0">Kabupaten / kota domisili *</legend><div class="d-flex flex-wrap gap-3 mb-3"><div class="form-check"><input class="form-check-input" type="radio" name="district_mode" id="district_same" value="same" checked><label class="form-check-label" for="district_same">Sesuai tempat lahir</label></div><div class="form-check"><input class="form-check-input" type="radio" name="district_mode" id="district_different" value="different"><label class="form-check-label" for="district_different">Berbeda</label></div></div><select class="form-select" id="district" name="district" required>${regionOptions}</select><div class="form-text" id="district-help">Akan mengikuti tempat lahir.</div></fieldset></div>
         <div class="col-12"><label class="form-label fw-semibold" for="address">Alamat lengkap *</label><textarea class="form-control" id="address" name="address" maxlength="500" autocomplete="street-address" rows="3" required></textarea></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="education">Pendidikan terakhir *</label><input class="form-control" id="education" name="education" maxlength="120" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="occupation">Pekerjaan *</label><input class="form-control" id="occupation" name="occupation" maxlength="120" required></div>
@@ -158,6 +161,31 @@ function pageContent(trainings, specialUnits, selectedId, url) {
       activity.addEventListener("change", updateSpecialUnit);
       updateSpecialUnit();
     })();
+    (() => {
+      const birthPlace = document.getElementById("birth_place");
+      const district = document.getElementById("district");
+      const districtHelp = document.getElementById("district-help");
+      const same = document.getElementById("district_same");
+      const different = document.getElementById("district_different");
+      if (!birthPlace || !district || !same || !different) return;
+      function updateDistrict() {
+        if (same.checked) {
+          district.value = birthPlace.value;
+          district.disabled = true;
+          districtHelp.textContent = "Akan mengikuti tempat lahir.";
+        } else {
+          district.disabled = false;
+          districtHelp.textContent = "Pilih kabupaten / kota domisili saat ini.";
+        }
+      }
+      birthPlace.addEventListener("change", updateDistrict);
+      same.addEventListener("change", updateDistrict);
+      different.addEventListener("change", updateDistrict);
+      document.querySelector("form").addEventListener("submit", () => {
+        if (same.checked) district.disabled = false;
+      });
+      updateDistrict();
+    })();
   </script>
 </body>
 </html>`;
@@ -169,8 +197,10 @@ async function submitRegistration(request, env) {
   const fullName = String(form.get("full_name") || "").trim();
   const delegation = String(form.get("delegation") || "").trim();
   const whatsapp = String(form.get("whatsapp") || "").trim();
-  const district = String(form.get("district") || "").trim();
   const birthPlace = String(form.get("birth_place") || "").trim();
+  const districtMode = String(form.get("district_mode") || "").trim();
+  const requestedDistrict = String(form.get("district") || "").trim();
+  const district = districtMode === "same" ? birthPlace : requestedDistrict;
   const birthDate = String(form.get("birth_date") || "").trim();
   const nationalId = String(form.get("national_id") || "").trim();
   const address = String(form.get("address") || "").trim();
@@ -181,7 +211,8 @@ async function submitRegistration(request, env) {
   const honeypotPath = "/pendaftaran?error=Formulir%20tidak%20dapat%20diproses.";
   const whatsappDigits = whatsapp.replace(/\D/g, "");
   if (website || form.get("consent") !== "on" || !Number.isSafeInteger(trainingId) || trainingId < 1 ||
-    !fullName || !allowedDelegations.has(delegation) || !whatsapp || !birthPlace || !validateDate(birthDate) ||
+    !fullName || !allowedDelegations.has(delegation) || !whatsapp || !allowedRegionNames.has(birthPlace) ||
+    !["same", "different"].includes(districtMode) || !allowedRegionNames.has(district) || !validateDate(birthDate) ||
     !/^\d{16}$/.test(nationalId) || !address || !district || !education || !occupation ||
     fullName.length > 160 || delegation.length > 160 || !/^\+?[0-9][0-9 -]{7,19}$/.test(whatsapp) ||
     whatsappDigits.length < 9 || whatsappDigits.length > 15 ||
