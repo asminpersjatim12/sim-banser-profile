@@ -1,22 +1,23 @@
 import { escapeHtml, readSession } from "./auth.js";
 
 const styles = `
-  :root{--navy:#173a2c;--navy2:#245c3e;--red:#a71f2b;--gold:#f2cd62;--cream:#fffefa;--ink:#1d2a38;--muted:#667079;--line:#e7dfcf;--green:#176b45}
+  :root{--navy:#173a2c;--navy2:#245c3e;--red:#a71f2b;--gold:#f2cd62;--cream:#f6f8f7;--ink:#1d2a38;--muted:#667079;--line:#e2e8e4;--green:#176b45}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:248px minmax(0,1fr);font-family:Arial,sans-serif;color:var(--ink);background:var(--cream)}
-  aside{position:sticky;top:0;height:100vh;padding:1.5rem 1.25rem;background:linear-gradient(180deg,#123528,#176b45);color:#fff}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:260px minmax(0,1fr);font-family:var(--bs-body-font-family,Arial),sans-serif;color:var(--ink);background:var(--cream)}
+  aside{position:sticky;top:0;height:100vh;padding:1.5rem 1.25rem;background:linear-gradient(180deg,#10382a,#176b45);color:#fff;box-shadow:8px 0 30px rgba(23,58,44,.08)}
   .brand{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;font-weight:900}
   .brand-mark{width:42px;height:42px;display:grid;place-items:center;overflow:hidden;padding:2px;border:1px solid #f2cd62;border-radius:11px;background:#fff;flex:none}
   .brand-mark img{display:block;width:100%;height:100%;border-radius:8px;object-fit:contain}
-  nav a{display:block;margin:.35rem 0;padding:.75rem .85rem;border-radius:.65rem;color:#d4e2da;text-decoration:none;font-size:.88rem;font-weight:800}
-  nav a.active{background:rgba(255,255,255,.1);color:#f2cd62}
+  nav a{display:block;margin:.35rem 0;padding:.75rem .85rem;border-radius:.7rem;color:#d4e2da;text-decoration:none;font-size:.88rem;font-weight:700;transition:background .18s ease,color .18s ease}
+  nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+  nav a.active{background:rgba(242,205,98,.16);color:#f2cd62}
   .logout{position:absolute;left:1.25rem;right:1.25rem;bottom:1.25rem;display:block;padding:.75rem;border:1px solid rgba(255,255,255,.18);border-radius:.65rem;color:#fff;text-align:center;text-decoration:none;font-size:.85rem;font-weight:900}
-  main{min-width:0}header{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 2.25rem;border-bottom:1px solid var(--line);background:#fff}
+  main{min-width:0;min-height:100vh}header{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 2.25rem;border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);box-shadow:0 2px 14px rgba(23,58,44,.04)}
   header span{color:var(--muted);font-size:.82rem}.content{padding:2.25rem}
   .eyebrow{margin:0 0 .35rem;color:var(--red);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
   h1{margin:0;font-family:Georgia,serif;font-size:clamp(2rem,4vw,3rem)}h2{margin:0 0 1rem;color:var(--navy);font-family:Georgia,serif}
   .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
-  .panel,.stat-card{padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:#fff}
+  .panel,.stat-card{padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:#fff;box-shadow:0 .35rem 1.2rem rgba(23,58,44,.04)}
   .panel{margin-top:1.25rem;overflow-x:auto}.panel:first-of-type{margin-top:0}
   .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem}
   .stat-label{color:var(--muted);font-size:.8rem}.stat-value{display:block;margin-top:.35rem;color:var(--navy);font-family:Georgia,serif;font-size:2rem;font-weight:900}
@@ -28,12 +29,12 @@ const styles = `
   .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
   .field{display:flex;min-width:0;flex-direction:column;gap:.4rem}.field.full{grid-column:1/-1}
   label{font-size:.82rem;font-weight:800;color:var(--navy)}
-  input,select,textarea{width:100%;min-height:44px;padding:.75rem .8rem;border:1px solid #d6d1c5;border-radius:.6rem;background:#fff;color:var(--ink);font:inherit}
+  input,select,textarea{width:100%;min-height:46px;padding:.75rem .85rem;border:1px solid #d4dfd8;border-radius:.65rem;background:#fff;color:var(--ink);font:inherit;transition:border-color .18s ease,box-shadow .18s ease}
   textarea{min-height:120px;resize:vertical}
-  input:focus,select:focus,textarea:focus{outline:3px solid rgba(221,169,31,.25);border-color:var(--gold)}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 .22rem rgba(23,107,69,.13)}
   .hint,.muted{color:var(--muted);font-size:.78rem;line-height:1.5}
-  .button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:.75rem 1rem;border:0;border-radius:.65rem;background:var(--navy);color:#fff;font:inherit;font-size:.85rem;font-weight:900;text-decoration:none;cursor:pointer}
-  .button:hover{background:var(--navy2)}.actions{display:flex;align-items:center;gap:.75rem;margin-top:1rem}
+  .button{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:.75rem 1rem;border:0;border-radius:.65rem;background:var(--green);color:#fff;font:inherit;font-size:.85rem;font-weight:900;text-decoration:none;cursor:pointer;box-shadow:0 .35rem .8rem rgba(23,107,69,.16);transition:background .18s ease,transform .18s ease}
+  .button:hover{background:var(--navy2);color:#fff;transform:translateY(-1px)}.actions{display:flex;align-items:center;gap:.75rem;margin-top:1rem}
   .notice{margin:0 0 1rem;padding:.85rem 1rem;border-radius:.65rem;font-size:.88rem;line-height:1.5}
   .notice.error{border:1px solid #e6b9b9;background:#fff1f1;color:#7e2020}.notice.success{border:1px solid #b8d7c8;background:#edf7f1;color:#175d3c}
   table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:.75rem;text-align:left;vertical-align:top;border-bottom:1px solid #eee9df}th{color:var(--navy);font-size:.75rem;white-space:nowrap}td{color:#34404d}
@@ -91,21 +92,22 @@ export function adminPage(username, active, title, content) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" type="image/png" href="/assets/banser-logo.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <title>${escapeHtml(title)} | SIM BANSER JATIM</title>
   <style>${styles}</style>
 </head>
 <body>
-  <aside>
+  <aside class="admin-sidebar">
     <div class="brand"><span class="brand-mark"><img src="/assets/banser-logo.png" alt=""></span><span>SIM BANSER JATIM</span></div>
-    <nav aria-label="Menu admin">
+    <nav class="nav flex-column" aria-label="Menu admin">
       ${links.map(([href, label, key]) => `<a${active === key ? ' class="active" aria-current="page"' : ""} href="${href}">${label}</a>`).join("")}
       <a href="/#program">Katalog Publik</a>
     </nav>
     <a class="logout" href="/logout">Keluar</a>
   </aside>
-  <main>
-    <header><strong>${escapeHtml(title)}</strong><span>Masuk sebagai ${escapeHtml(username)}</span></header>
-    <div class="content">${content}</div>
+  <main class="admin-main">
+    <header class="navbar bg-white"><strong>${escapeHtml(title)}</strong><span>Masuk sebagai ${escapeHtml(username)}</span></header>
+    <div class="content container-fluid">${content}</div>
   </main>
 </body>
 </html>`;
