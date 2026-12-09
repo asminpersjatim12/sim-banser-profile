@@ -31,10 +31,6 @@ function qrAttendancePanel(events, selectedTrainingId) {
     <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button">Buka kamera scanner</button></div>
     <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
     <div id="qr-result" class="notice" hidden role="status"></div>
-    <form id="manual-qr-form" class="form-grid" style="margin-top:1rem">
-      <div class="field full"><label for="manual-qr-token">Cadangan: masukkan token QR</label><input id="manual-qr-token" autocomplete="off" placeholder="Token QR jika kamera tidak tersedia"></div>
-      <div class="actions"><button class="button secondary" type="submit">Catat token</button></div>
-    </form>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script>
       (() => {
@@ -44,8 +40,6 @@ function qrAttendancePanel(events, selectedTrainingId) {
         const start = document.getElementById("start-qr-scanner");
         const reader = document.getElementById("qr-reader");
         const result = document.getElementById("qr-result");
-        const manual = document.getElementById("manual-qr-form");
-        const tokenInput = document.getElementById("manual-qr-token");
         const cardLink = document.getElementById("qr-card-link");
         let scanner;
         let busy = false;
@@ -69,7 +63,6 @@ function qrAttendancePanel(events, selectedTrainingId) {
             const response = await fetch("/admin/attendance/scan", { method: "POST", body: form });
             const data = await response.json();
             showResult(data.message || "Scan selesai.", Boolean(data.ok));
-            if (data.ok) tokenInput.value = "";
           } catch {
             showResult("Scanner tidak dapat menghubungi server.", false);
           } finally {
@@ -90,10 +83,6 @@ function qrAttendancePanel(events, selectedTrainingId) {
             reader.hidden = true;
             showResult("Kamera tidak dapat dibuka. Gunakan token manual atau izinkan akses kamera.", false);
           }
-        });
-        manual.addEventListener("submit", (event) => {
-          event.preventDefault();
-          submitToken(tokenInput.value.trim());
         });
       })();
     </script>
