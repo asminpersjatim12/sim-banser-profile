@@ -18,6 +18,88 @@ function activityName(event) {
     : event.name;
 }
 
+function qrAttendancePanel(events, selectedTrainingId) {
+  if (!events.length) return "";
+  return `<section class="panel">
+    <h2>Presensi cepat dengan QR</h2>
+    <p class="muted">Buka sesi berdasarkan kegiatan, materi, dan tanggal. Panitia memindai QR pribadi peserta dari kamera HP.</p>
+    <div class="form-grid">
+      <div class="field"><label for="qr-training-id">Kegiatan diklat *</label><select id="qr-training-id">${events.map((event) => `<option value="${event.id}"${event.id === selectedTrainingId ? " selected" : ""}>${escape(activityName(event))}</option>`).join("")}</select></div>
+      <div class="field"><label for="qr-material-number">Materi ke- *</label><select id="qr-material-number">${Array.from({ length: TOTAL_MATERIALS }, (_, index) => `<option value="${index + 1}">Materi ${index + 1}</option>`).join("")}</select></div>
+      <div class="field"><label for="qr-attendance-date">Tanggal *</label><input id="qr-attendance-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
+    </div>
+    <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button">Buka kamera scanner</button></div>
+    <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
+    <div id="qr-result" class="notice" hidden role="status"></div>
+    <form id="manual-qr-form" class="form-grid" style="margin-top:1rem">
+      <div class="field full"><label for="manual-qr-token">Cadangan: masukkan token QR</label><input id="manual-qr-token" autocomplete="off" placeholder="Token QR jika kamera tidak tersedia"></div>
+      <div class="actions"><button class="button secondary" type="submit">Catat token</button></div>
+    </form>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+      (() => {
+        const training = document.getElementById("qr-training-id");
+        const material = document.getElementById("qr-material-number");
+        const date = document.getElementById("qr-attendance-date");
+        const start = document.getElementById("start-qr-scanner");
+        const reader = document.getElementById("qr-reader");
+        const result = document.getElementById("qr-result");
+        const manual = document.getElementById("manual-qr-form");
+        const tokenInput = document.getElementById("manual-qr-token");
+        const cardLink = document.getElementById("qr-card-link");
+        let scanner;
+        let busy = false;
+        function showResult(message, success) {
+          result.hidden = false;
+          result.className = "notice " + (success ? "success" : "error");
+          result.textContent = message;
+        }
+        function updateCardLink() {
+          cardLink.href = "/admin/attendance/qr?training_id=" + encodeURIComponent(training.value);
+        }
+        async function submitToken(token) {
+          if (busy || !token) return;
+          busy = true;
+          const form = new FormData();
+          form.set("token", token);
+          form.set("training_id", training.value);
+          form.set("material_number", material.value);
+          form.set("attendance_date", date.value);
+          try {
+            const response = await fetch("/admin/attendance/scan", { method: "POST", body: form });
+            const data = await response.json();
+            showResult(data.message || "Scan selesai.", Boolean(data.ok));
+            if (data.ok) tokenInput.value = "";
+          } catch {
+            showResult("Scanner tidak dapat menghubungi server.", false);
+          } finally {
+            window.setTimeout(() => { busy = false; }, 1200);
+          }
+        }
+        training.addEventListener("change", updateCardLink);
+        start.addEventListener("click", async () => {
+          if (scanner) return;
+          reader.hidden = false;
+          scanner = new Html5Qrcode("qr-reader");
+          try {
+            await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, submitToken, () => {});
+            start.textContent = "Kamera aktif";
+            start.disabled = true;
+          } catch {
+            scanner = null;
+            reader.hidden = true;
+            showResult("Kamera tidak dapat dibuka. Gunakan token manual atau izinkan akses kamera.", false);
+          }
+        });
+        manual.addEventListener("submit", (event) => {
+          event.preventDefault();
+          submitToken(tokenInput.value.trim());
+        });
+      })();
+    </script>
+  </section>`;
+}
+
 function attendanceForm(events, participants, members, selectedTrainingId) {
   if (!events.length) {
     return `<section class="panel"><h2>Catat presensi</h2><div class="empty">Tambahkan kegiatan diklat terlebih dahulu.</div></section>`;
@@ -176,6 +258,6 @@ export async function onRequest(context) {
   const graduationRows = selectedTrainingId ? await env.DB.prepare(
     "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
   ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
-  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1></div></div>${message}${attendanceForm(events, participants, members, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1></div></div>${message}${qrAttendancePanel(events, selectedTrainingId)}${attendanceForm(events, participants, members, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
   return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
 }
