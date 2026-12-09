@@ -83,16 +83,25 @@ export async function requireAdmin(request, env) {
   if (!session) {
     return { response: Response.redirect(new URL("/login", request.url), 302) };
   }
+  const pathname = new URL(request.url).pathname;
+  const dantonAllowedPath = pathname === "/admin/attendance" || pathname === "/admin/attendance/scan" || pathname === "/admin/attendance/session" || pathname === "/admin/danton";
+  if (session.role === "danton" && !dantonAllowedPath) {
+    return { response: Response.redirect(new URL("/admin/attendance", request.url), 302) };
+  }
   return { session };
 }
 
-export function adminPage(username, active, title, content) {
-  const links = [
+export function adminPage(username, active, title, content, role = "admin") {
+  const links = role === "danton" ? [
+    ["/admin/attendance", "Kamera Presensi", "attendance"],
+    ["/admin/danton", "Menu Danton", "danton"],
+  ] : [
     ["/dashboard", "Ringkasan", "dashboard"],
     ["/admin/members", "Database Anggota", "members"],
     ["/admin/trainings", "Kegiatan Diklat", "trainings"],
     ["/admin/skolat", "Surat Tugas SKOLAT", "skolat"],
     ["/admin/attendance", "Presensi", "attendance"],
+    ["/admin/danton", "Menu Danton", "danton"],
   ];
   return `<!doctype html>
 <html lang="id">
@@ -119,7 +128,7 @@ export function adminPage(username, active, title, content) {
   <main class="admin-main">
     <header class="navbar bg-white">
       <div class="header-context"><strong>${escapeHtml(title)}</strong></div>
-      <div class="header-user"><span class="user-dot" aria-hidden="true">A</span><span><small>Admin</small><strong>${escapeHtml(username)}</strong></span></div>
+      <div class="header-user"><span class="user-dot" aria-hidden="true">${role === "danton" ? "D" : "A"}</span><span><small>${role === "danton" ? "Danton" : "Admin"}</small><strong>${escapeHtml(username)}</strong></span></div>
     </header>
     <div class="content container-fluid">${content}</div>
   </main>

@@ -25,5 +25,5 @@ export async function onRequest(context) {
     "SELECT m.id, m.membership_number, m.full_name, m.district, GROUP_CONCAT(DISTINCT su.name) AS special_units FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN special_units su ON su.code = tp.special_unit_code WHERE tp.screening_status = 'lolos' GROUP BY m.id ORDER BY m.full_name COLLATE NOCASE"
   ).all();
   const content = `<div class="page-heading"><div><p class="eyebrow">Data peserta diklat</p><h1>Database Anggota</h1><p class="muted">Data peserta terintegrasi dari Kegiatan Diklat setelah lolos screening administrasi.</p></div></div>${memberList(members)}`;
-  return htmlResponse(adminPage(auth.session.username, "members", "Database Anggota", content));
+  return htmlResponse(adminPage(auth.session.username, "members", "Database Anggota", content, auth.session.role));
 }
