@@ -87,7 +87,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           } catch {
             showResult("Scanner tidak dapat menghubungi server.", false);
           } finally {
-            window.setTimeout(() => { busy = false; }, 1200);
+            window.setTimeout(() => { busy = false; }, 600);
           }
         }
         training.addEventListener("change", () => {
@@ -99,7 +99,21 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           reader.hidden = false;
           scanner = new Html5Qrcode("qr-reader");
           try {
-            await scanner.start({ facingMode: "environment" }, { fps: 20, qrbox: { width: 300, height: 300 }, aspectRatio: 1.777, disableFlip: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } }, submitToken, () => {});
+            await scanner.start(
+              { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              {
+                fps: 30,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                  const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.82);
+                  return { width: size, height: size };
+                },
+                aspectRatio: 1.777,
+                disableFlip: false,
+                experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+              },
+              submitToken,
+              () => {},
+            );
             start.textContent = "Kamera aktif";
             start.disabled = true;
           } catch {
