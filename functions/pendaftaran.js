@@ -1,5 +1,27 @@
 import { escape, htmlResponse, redirectAfterPost, validateDate } from "./lib/admin-page.js";
 
+const eastJavaSatkorcab = [
+  "Bangkalan", "Banyuwangi", "Blitar", "Bojonegoro", "Bondowoso", "Gresik",
+  "Jember", "Jombang", "Kediri", "Lamongan", "Lumajang", "Madiun", "Magetan",
+  "Malang", "Mojokerto", "Nganjuk", "Ngawi", "Pacitan", "Pamekasan",
+  "Pasuruan", "Ponorogo", "Probolinggo", "Sampang", "Sidoarjo", "Situbondo",
+  "Sumenep", "Trenggalek", "Tuban", "Tulungagung", "Kota Batu", "Kota Blitar",
+  "Kota Kediri", "Kota Madiun", "Kota Malang", "Kota Mojokerto", "Kota Pasuruan",
+  "Kota Probolinggo", "Kota Surabaya",
+];
+
+const otherProvinceSatkorwil = [
+  "Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Jambi", "Sumatera Selatan",
+  "Bengkulu", "Lampung", "Kepulauan Bangka Belitung", "Kepulauan Riau",
+  "DKI Jakarta", "Jawa Barat", "Jawa Tengah", "DI Yogyakarta", "Banten",
+  "Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur", "Kalimantan Barat",
+  "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur",
+  "Kalimantan Utara", "Sulawesi Utara", "Sulawesi Tengah", "Sulawesi Selatan",
+  "Sulawesi Tenggara", "Gorontalo", "Sulawesi Barat", "Maluku", "Maluku Utara",
+  "Papua", "Papua Barat", "Papua Selatan", "Papua Tengah", "Papua Pegunungan",
+  "Papua Barat Daya",
+];
+
 function jakartaDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -23,6 +45,9 @@ function pageContent(trainings, specialUnits, selectedId, url) {
   const success = url.searchParams.has("submitted");
   const options = `<option value="">Pilih kegiatan diklat</option>${trainings.map((training) => `<option value="${training.id}" data-program-code="${escape(training.program_code)}"${String(training.id) === selectedId ? " selected" : ""}>${escape(trainingLabel(training))} · ${escape(training.starts_on)}</option>`).join("")}`;
   const specialUnitOptions = specialUnits.map((unit) => `<option value="${escape(unit.code)}">${escape(unit.name)} — ${escape(unit.description)}</option>`).join("");
+  const delegationOptions = `<option value="">Pilih asal utusan</option>
+    <optgroup label="Satkorcab Jawa Timur">${eastJavaSatkorcab.map((name) => `<option value="Satkorcab ${escape(name)}">Satkorcab ${escape(name)}</option>`).join("")}</optgroup>
+    <optgroup label="Satkorwil luar Jawa Timur">${otherProvinceSatkorwil.map((name) => `<option value="Satkorwil ${escape(name)}">Satkorwil ${escape(name)}</option>`).join("")}</optgroup>`;
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -70,7 +95,7 @@ function pageContent(trainings, specialUnits, selectedId, url) {
       <div class="mb-3"><label class="form-label fw-semibold" for="training_id">Kegiatan diklat *</label><select class="form-select" id="training_id" name="training_id" required>${options}</select>${selected ? `<div class="form-text">${escape(selected.location || "Lokasi akan diinformasikan panitia")} · ${escape(selected.starts_on)} – ${escape(selected.ends_on)}</div>` : ""}</div>
       <div class="row g-3">
         <div class="col-md-6"><label class="form-label fw-semibold" for="full_name">Nama lengkap *</label><input class="form-control" id="full_name" name="full_name" maxlength="160" autocomplete="name" required></div>
-        <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><input class="form-control" id="delegation" name="delegation" maxlength="160" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><select class="form-select" id="delegation" name="delegation" required>${delegationOptions}</select><div class="form-text">Pilih Satkorcab Jawa Timur atau Satkorwil dari provinsi lain.</div></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="whatsapp">Nomor WhatsApp *</label><input class="form-control" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="08xxxxxxxxxx" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="birth_place">Tempat lahir *</label><input class="form-control" id="birth_place" name="birth_place" maxlength="100" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="birth_date">Tanggal lahir *</label><input class="form-control" id="birth_date" name="birth_date" type="date" autocomplete="bday" required></div>
