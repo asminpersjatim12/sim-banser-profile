@@ -12,8 +12,8 @@ const styles = `
   nav a:hover{background:#f1f7f3;color:var(--green)}
   nav a.active{background:#e8f4ed;color:var(--green)}
   .logout{position:absolute;left:1.25rem;right:1.25rem;bottom:1.25rem;display:block;padding:.75rem;border:1px solid #cfe0d5;border-radius:.65rem;color:var(--green);text-align:center;text-decoration:none;font-size:.82rem;font-weight:800}
-  main{width:calc(100% - 260px);min-width:0;min-height:100vh;overflow-x:hidden}header{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 clamp(1rem,3vw,2.25rem);border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);box-shadow:0 2px 14px rgba(23,58,44,.04)}
-  .header-context{display:flex;align-items:baseline;gap:.7rem;min-width:0}.header-kicker{color:var(--green);font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.header-context strong{color:var(--navy);font-size:.95rem}.header-user{display:flex;align-items:center;gap:.6rem;color:var(--muted);white-space:nowrap}.header-user small,.header-user strong{display:block}.header-user small{font-size:.64rem;line-height:1.2}.header-user strong{color:var(--navy);font-size:.75rem;font-weight:700}.user-dot{display:grid;width:2rem;height:2rem;place-items:center;border-radius:50%;background:#e8f4ed;color:var(--green);font-size:.72rem;font-weight:800}.content{width:100%;max-width:1480px;margin:0 auto;padding:clamp(1.25rem,3vw,2.25rem)}
+  main{width:calc(100% - 260px);min-width:0;min-height:100vh;overflow-x:hidden}header{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 clamp(1rem,3vw,2.25rem);border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);box-shadow:0 2px 14px rgba(23,58,44,.04)}
+  .header-context{min-width:0}.header-context strong{color:var(--navy);font-size:.95rem;font-weight:700}.header-user{display:flex;align-items:center;gap:.6rem;padding:.35rem .7rem .35rem .4rem;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:#fff;white-space:nowrap}.header-user small,.header-user strong{display:block}.header-user small{font-size:.62rem;line-height:1.2}.header-user strong{color:var(--navy);font-size:.72rem;font-weight:700}.user-dot{display:grid;width:1.9rem;height:1.9rem;place-items:center;border-radius:50%;background:#e8f4ed;color:var(--green);font-size:.7rem;font-weight:800}.content{width:100%;max-width:1480px;margin:0 auto;padding:clamp(1.25rem,3vw,2.25rem)}
   .eyebrow{margin:0 0 .35rem;color:var(--red);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
   h1{margin:0;font-family:"Plus Jakarta Sans",var(--bs-body-font-family),sans-serif;font-size:clamp(1.7rem,3vw,2.45rem);font-weight:800;letter-spacing:-.045em}h2{margin:0 0 1rem;color:var(--navy);font-family:"Plus Jakarta Sans",var(--bs-body-font-family),sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.035em}
   .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
@@ -118,8 +118,8 @@ export function adminPage(username, active, title, content) {
   </aside>
   <main class="admin-main">
     <header class="navbar bg-white">
-      <div class="header-context"><span class="header-kicker">SIM BANSER JATIM</span><strong>${escapeHtml(title)}</strong></div>
-      <div class="header-user"><span class="user-dot" aria-hidden="true">A</span><span><small>Administrator</small><strong>${escapeHtml(username)}</strong></span></div>
+      <div class="header-context"><strong>${escapeHtml(title)}</strong></div>
+      <div class="header-user"><span class="user-dot" aria-hidden="true">A</span><span><small>Admin</small><strong>${escapeHtml(username)}</strong></span></div>
     </header>
     <div class="content container-fluid">${content}</div>
   </main>
