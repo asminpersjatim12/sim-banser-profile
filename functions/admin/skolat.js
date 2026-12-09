@@ -90,5 +90,5 @@ export async function onRequest(context) {
     ? `<div class="notice success" role="status">Surat tugas SKOLAT berhasil disimpan.</div>`
     : messageFromQuery(url);
   const content = `<div class="page-heading"><div><p class="eyebrow">Struktur komando latihan</p><h1>Surat Tugas SKOLAT</h1></div></div>${message}${letterForm(events)}${letterList(letters)}`;
-  return htmlResponse(adminPage(auth.session.username, "skolat", "Surat Tugas SKOLAT", content));
+  return htmlResponse(adminPage(auth.session.username, "skolat", "Surat Tugas SKOLAT", content, auth.session.role));
 }

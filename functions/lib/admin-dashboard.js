@@ -45,5 +45,5 @@ export async function adminDashboard(context) {
   const content = `<div class="page-heading"><div><p class="eyebrow">Ruang kerja administrasi diklat</p><h1>Ringkasan SIM</h1></div></div>
     ${stats}${modules}
     <section class="panel"><h2>Diklat mendatang dan berlangsung</h2>${eventList(upcoming.results)}</section>`;
-  return htmlResponse(adminPage(auth.session.username, "dashboard", "Ringkasan SIM", content));
+  return htmlResponse(adminPage(auth.session.username, "dashboard", "Ringkasan SIM", content, auth.session.role));
 }

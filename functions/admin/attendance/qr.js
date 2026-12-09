@@ -39,5 +39,5 @@ export async function onRequest({ request, env }) {
     <script src="/assets/qrcode.min.js"></script>
     <script>document.querySelectorAll(".participant-qr").forEach((container) => new QRCode(container, { text: container.dataset.payload, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }));</script>
     <style>.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}.qr-card{display:flex;align-items:center;gap:1rem;padding:1rem;border:1px solid #dfe8e2;border-radius:1rem;background:#fff}.participant-qr{width:120px;height:120px}.participant-qr img,.participant-qr canvas{display:block;width:120px!important;height:120px!important}.qr-card small{display:block;color:#68776e;margin-top:.35rem}</style>`;
-  return htmlResponse(adminPage(auth.session.username, "attendance", "QR Peserta", content));
+  return htmlResponse(adminPage(auth.session.username, "attendance", "QR Peserta", content, auth.session.role));
 }

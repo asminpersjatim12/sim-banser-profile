@@ -19,7 +19,7 @@ function activityName(event) {
     : event.name;
 }
 
-function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber) {
+function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber, dantonMode = false) {
   if (!events.length) return "";
   const active = Boolean(activeSession);
   const materialNumber = activeSession?.material_number || 1;
@@ -40,7 +40,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
       ${active ? `<div class="field"><label>Kompi terkunci</label><input value="Kompi ${companyNumber}, Pleton ${platoonNumber}" disabled></div><div class="field"><label>Materi terkunci</label><input value="Materi ${materialNumber}" disabled></div><div class="field"><label>Tanggal terkunci</label><input value="${escape(attendanceDate)}" disabled></div>` : ""}
     </div>
     ${sessionControls}
-    <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button"${active ? "" : " disabled"}>${active ? "Buka kamera scanner" : "Mulai sesi untuk scan"}</button></div>
+    <div class="actions">${dantonMode ? "" : `<a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a>`}<button class="button" id="start-qr-scanner" type="button"${active ? "" : " disabled"}>${active ? "Buka kamera scanner" : "Mulai sesi untuk scan"}</button></div>
     <div id="qr-camera-permission" class="notice" role="status">Saat membuka scanner, browser akan meminta izin menggunakan kamera HP.</div>
     <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
     <div id="qr-result" class="notice" hidden role="status"></div>
@@ -75,7 +75,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3500);
         }
         function updateCardLink() {
-          cardLink.href = "/admin/attendance/qr?training_id=" + encodeURIComponent(training.value);
+          if (cardLink) cardLink.href = "/admin/attendance/qr?training_id=" + encodeURIComponent(training.value);
         }
         async function submitToken(token) {
           if (busy || !token) return;
@@ -255,6 +255,9 @@ export async function onRequest(context) {
   const { request, env } = context;
   const auth = await requireAdmin(request, env);
   if (auth.response) return auth.response;
+  if (auth.session.role === "danton" && request.method !== "GET") {
+    return new Response("Forbidden", { status: 403 });
+  }
 
   if (request.method === "POST") {
     const form = await request.formData();
@@ -325,6 +328,9 @@ export async function onRequest(context) {
   const graduationRows = selectedTrainingId ? await env.DB.prepare(
     "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
   ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
-  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
-  return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
+  const dantonMode = auth.session.role === "danton";
+  const content = dantonMode
+    ? `<div class="page-heading"><div><p class="eyebrow">Panel Danton</p><h1>Kamera Presensi</h1><p class="muted">Scan QR peserta pada Materi 1 untuk mengunci peserta ke akun Anda.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber, true)}`
+    : `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, activeSession, companyCount, selectedCompanyNumber, selectedPlatoonNumber)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content, auth.session.role));
 }

@@ -78,14 +78,20 @@ export async function readSession(request, env) {
   if (!match) return null;
   const token = decodeURIComponent(match[1]);
   const session = await env.DB.prepare(
-    "SELECT username, expires_at FROM sessions WHERE token = ?"
+    "SELECT s.username, s.expires_at, u.role, u.danton_name, u.danton_rank, u.danton_signature FROM sessions s LEFT JOIN users u ON u.username = s.username WHERE s.token = ?"
   ).bind(token).first();
   if (!session) return null;
   if (session.expires_at < new Date().toISOString()) {
     await env.DB.prepare("DELETE FROM sessions WHERE token = ?").bind(token).run();
     return null;
   }
-  return { username: session.username };
+  return {
+    username: session.username,
+    role: session.role || "admin",
+    dantonName: session.danton_name || session.username,
+    dantonRank: session.danton_rank || "Danton",
+    dantonSignature: session.danton_signature || "",
+  };
 }
 
 export function escapeHtml(value) {

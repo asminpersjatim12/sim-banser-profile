@@ -174,5 +174,5 @@ export async function onRequest(context) {
       ? `<div class="notice success" role="status">Status screening berhasil diperbarui.</div>`
       : messageFromQuery(url);
   const content = `<div class="page-heading"><div><p class="eyebrow">Agenda wilayah</p><h1>Kegiatan Diklat</h1><p class="muted">Setiap kegiatan memiliki portal pendaftaran dan daftar screening peserta tersendiri.</p></div></div>${message}${trainingForm(programs)}<section class="training-list"><h2>Kegiatan terdaftar</h2>${trainingCards(events, participantsByTraining)}</section>`;
-  return htmlResponse(adminPage(auth.session.username, "trainings", "Kegiatan Diklat", content));
+  return htmlResponse(adminPage(auth.session.username, "trainings", "Kegiatan Diklat", content, auth.session.role));
 }
