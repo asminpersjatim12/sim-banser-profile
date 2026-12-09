@@ -7,6 +7,7 @@ import {
   requireAdmin,
   validateDate,
 } from "../lib/admin-page.js";
+import { createAttendanceToken } from "../lib/attendance-qr.js";
 
 const screeningStatuses = [
   ["menunggu", "Menunggu screening"],
@@ -38,6 +39,9 @@ function trainingForm(programs) {
 }
 
 function participantScreeningForm(participant, index) {
+  const qrLink = participant.screening_status === "lolos"
+    ? `<a class="button button-outline" href="/admin/attendance/qr?training_id=${participant.training_id}&member_id=${participant.member_id}">Lihat QR</a>`
+    : "";
   return `<tr>
     <td>${index + 1}</td>
     <td>${escape(participant.full_name)}</td>
@@ -49,12 +53,12 @@ function participantScreeningForm(participant, index) {
     <td>${escape(participant.address || "—")}</td>
     <td>${escape(participant.education || "—")}</td>
     <td>${escape(participant.occupation || "—")}</td>
-    <td><form method="post" action="/admin/trainings" class="screening-form">
+    <td><div class="actions">${qrLink}<form method="post" action="/admin/trainings" class="screening-form">
       <input type="hidden" name="action" value="update_screening">
       <input type="hidden" name="participant_id" value="${participant.id}">
       <select name="screening_status" aria-label="Status screening untuk ${escape(participant.full_name)}">${screeningStatuses.map(([value, label]) => `<option value="${value}"${participant.screening_status === value ? " selected" : ""}>${label}</option>`).join("")}</select>
       <button class="button" type="submit">Simpan</button>
-    </form></td>
+    </form></div></td>
   </tr>`;
 }
 
@@ -117,12 +121,21 @@ async function updateScreening(request, env, form) {
     return redirectAfterPost(request, "/admin/trainings?error=Status%20screening%20tidak%20valid.");
   }
   const participant = await env.DB.prepare(
-    "SELECT id, training_id FROM training_participants WHERE id = ?"
+    "SELECT id, training_id, member_id FROM training_participants WHERE id = ?"
   ).bind(participantId).first();
   if (!participant) return redirectAfterPost(request, "/admin/trainings?error=Data%20peserta%20tidak%20ditemukan.");
   await env.DB.prepare(
     "UPDATE training_participants SET screening_status = ? WHERE id = ?"
   ).bind(screeningStatus, participantId).run();
+  if (screeningStatus === "lolos") {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO participant_qr_tokens (training_id, member_id, token, created_at) VALUES (?, ?, ?, ?)"
+    ).bind(participant.training_id, participant.member_id, createAttendanceToken(), new Date().toISOString()).run();
+  } else {
+    await env.DB.prepare(
+      "UPDATE participant_qr_tokens SET active = 0 WHERE training_id = ? AND member_id = ?"
+    ).bind(participant.training_id, participant.member_id).run();
+  }
   return redirectAfterPost(request, `/admin/trainings?screening_saved=1#training-${participant.training_id}`);
 }
 
@@ -146,7 +159,7 @@ export async function onRequest(context) {
       "SELECT e.id, e.name, e.cohort_number, e.location, e.starts_on, e.ends_on, p.name AS program_name FROM training_events e JOIN training_programs p ON p.code = e.program_code ORDER BY e.starts_on DESC, e.id DESC"
     ).all(),
     env.DB.prepare(
-      "SELECT tp.id, tp.training_id, tp.screening_status, tp.delegation, tp.whatsapp, tp.birth_place, tp.birth_date, tp.national_id, tp.address, tp.education, tp.occupation, m.full_name, su.name AS special_unit_name FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN special_units su ON su.code = tp.special_unit_code ORDER BY m.full_name COLLATE NOCASE"
+      "SELECT tp.id, tp.training_id, tp.member_id, tp.screening_status, tp.delegation, tp.whatsapp, tp.birth_place, tp.birth_date, tp.national_id, tp.address, tp.education, tp.occupation, m.full_name, su.name AS special_unit_name FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN special_units su ON su.code = tp.special_unit_code ORDER BY m.full_name COLLATE NOCASE"
     ).all(),
   ]);
   const participantsByTraining = new Map();
