@@ -11,17 +11,31 @@ export async function onRequest({ request, env }) {
   const parsed = parseQrPayload(String(form.get("token") || ""));
   const trainingId = Number(form.get("training_id")) || parsed.trainingId;
   const requestedDate = String(form.get("attendance_date") || "").trim();
-  if (!Number.isSafeInteger(trainingId) || trainingId < 1 || !parsed.token || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
+  const companyNumber = Number(form.get("company_number") || 1);
+  const platoonNumber = Number(form.get("platoon_number") || 1);
+  if (!Number.isSafeInteger(trainingId) || trainingId < 1 || !parsed.token || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate) || !Number.isSafeInteger(companyNumber) || companyNumber < 1 || !Number.isSafeInteger(platoonNumber) || platoonNumber < 1 || platoonNumber > 3) {
     return Response.json({ ok: false, message: "Data scan presensi tidak lengkap." }, { status: 400 });
   }
-  const session = await getOpenAttendanceSession(env, trainingId, requestedDate);
+  const session = await getOpenAttendanceSession(env, trainingId, requestedDate, companyNumber, platoonNumber);
   if (!session) return Response.json({ ok: false, message: "Sesi presensi sudah ditutup atau belum dimulai." }, { status: 409 });
   const materialNumber = session.material_number;
   const attendanceDate = session.attendance_date;
 
   const participant = await env.DB.prepare(
-    "SELECT t.member_id, m.full_name FROM participant_qr_tokens t JOIN training_participants p ON p.training_id = t.training_id AND p.member_id = t.member_id JOIN members m ON m.id = t.member_id WHERE t.training_id = ? AND t.token = ? AND t.active = 1 AND p.screening_status = 'lolos'"
-  ).bind(trainingId, parsed.token).first();
+    `WITH ranked AS (
+      SELECT tp.training_id, tp.member_id,
+        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 90) + 1 AS company_number,
+        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 90) / 30) + 1 AS platoon_number
+      FROM training_participants tp
+      WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
+    )
+    SELECT t.member_id, m.full_name
+    FROM participant_qr_tokens t
+    JOIN ranked r ON r.training_id = t.training_id AND r.member_id = t.member_id
+    JOIN members m ON m.id = t.member_id
+    WHERE t.training_id = ? AND t.token = ? AND t.active = 1
+      AND r.company_number = ? AND r.platoon_number = ?`
+  ).bind(trainingId, trainingId, parsed.token, session.company_number, session.platoon_number).first();
   if (!participant) return Response.json({ ok: false, message: "QR tidak valid untuk kegiatan ini." }, { status: 404 });
 
   const existing = await env.DB.prepare(
@@ -41,8 +55,21 @@ export async function onRequest({ request, env }) {
     "INSERT INTO training_material_attendance (training_id, member_id, material_number, attendance_date, status, notes, created_at) VALUES (?, ?, ?, ?, 'hadir', 'QR scanner', ?)"
   ).bind(trainingId, participant.member_id, materialNumber, attendanceDate, now).run();
   const counts = await env.DB.prepare(
-    "SELECT (SELECT COUNT(*) FROM training_participants WHERE training_id = ? AND screening_status = 'lolos') AS total, (SELECT COUNT(DISTINCT a.member_id) FROM training_material_attendance a JOIN training_participants p ON p.training_id = a.training_id AND p.member_id = a.member_id WHERE a.training_id = ? AND a.material_number = ? AND a.attendance_date = ? AND a.status = 'hadir' AND p.screening_status = 'lolos') AS attended"
-  ).bind(trainingId, trainingId, materialNumber, attendanceDate).first();
+    `WITH ranked AS (
+      SELECT tp.member_id,
+        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 90) + 1 AS company_number,
+        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 90) / 30) + 1 AS platoon_number
+      FROM training_participants tp
+      WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
+    )
+    SELECT
+      (SELECT COUNT(*) FROM ranked WHERE company_number = ? AND platoon_number = ?) AS total,
+      (SELECT COUNT(DISTINCT a.member_id)
+       FROM training_material_attendance a
+       JOIN ranked r ON r.member_id = a.member_id
+       WHERE a.training_id = ? AND a.material_number = ? AND a.attendance_date = ?
+         AND a.status = 'hadir' AND r.company_number = ? AND r.platoon_number = ?) AS attended`
+  ).bind(trainingId, session.company_number, session.platoon_number, trainingId, materialNumber, attendanceDate, session.company_number, session.platoon_number).first();
   const completed = Number(counts?.total) > 0 && Number(counts.attended) >= Number(counts.total);
   if (completed) await closeAttendanceSession(env, session.id);
   return Response.json({
