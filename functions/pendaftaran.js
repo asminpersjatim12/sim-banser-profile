@@ -22,6 +22,11 @@ const otherProvinceSatkorwil = [
   "Papua Barat Daya",
 ];
 
+const allowedDelegations = new Set([
+  ...eastJavaSatkorcab.map((name) => `Satkorcab ${name}`),
+  ...otherProvinceSatkorwil.map((name) => `Satkorwil ${name}`),
+]);
+
 function jakartaDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -154,7 +159,7 @@ async function submitRegistration(request, env) {
   const honeypotPath = "/pendaftaran?error=Formulir%20tidak%20dapat%20diproses.";
   const whatsappDigits = whatsapp.replace(/\D/g, "");
   if (website || form.get("consent") !== "on" || !Number.isSafeInteger(trainingId) || trainingId < 1 ||
-    !fullName || !delegation || !whatsapp || !birthPlace || !validateDate(birthDate) ||
+    !fullName || !allowedDelegations.has(delegation) || !whatsapp || !birthPlace || !validateDate(birthDate) ||
     !/^\d{16}$/.test(nationalId) || !address || !district || !education || !occupation ||
     fullName.length > 160 || delegation.length > 160 || !/^\+?[0-9][0-9 -]{7,19}$/.test(whatsapp) ||
     whatsappDigits.length < 9 || whatsappDigits.length > 15 ||
