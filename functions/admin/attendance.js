@@ -114,7 +114,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
             const remaining = Math.max(0, expiresAt - Date.now());
             const minutes = Math.floor(remaining / 60000);
             const seconds = Math.floor((remaining % 60000) / 1000).toString().padStart(2, "0");
-            countdown.textContent = `Sisa waktu ${minutes}:${seconds}`;
+            countdown.textContent = "Sisa waktu " + minutes + ":" + seconds;
             if (!remaining) window.location.reload();
           };
           tick();
