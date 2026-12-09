@@ -31,6 +31,8 @@ function qrAttendancePanel(events, selectedTrainingId) {
     <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button">Buka kamera scanner</button></div>
     <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
     <div id="qr-result" class="notice" hidden role="status"></div>
+    <div id="qr-toast" class="qr-toast" hidden role="alert"></div>
+    <style>.qr-toast{position:fixed;right:1.5rem;bottom:1.5rem;z-index:20;max-width:min(420px,calc(100vw - 3rem));padding:1rem 1.25rem;border-radius:.85rem;color:#fff;font-weight:700;box-shadow:0 12px 30px rgba(20,50,35,.22)}.qr-toast.success{background:#147a4b}.qr-toast.error{background:#a71f2b}</style>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script>
       (() => {
@@ -43,10 +45,19 @@ function qrAttendancePanel(events, selectedTrainingId) {
         const cardLink = document.getElementById("qr-card-link");
         let scanner;
         let busy = false;
+        let toastTimer;
         function showResult(message, success) {
           result.hidden = false;
           result.className = "notice " + (success ? "success" : "error");
           result.textContent = message;
+        }
+        function showToast(message, success) {
+          const toast = document.getElementById("qr-toast");
+          window.clearTimeout(toastTimer);
+          toast.hidden = false;
+          toast.className = "qr-toast " + (success ? "success" : "error");
+          toast.textContent = message;
+          toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3500);
         }
         function updateCardLink() {
           cardLink.href = "/admin/attendance/qr?training_id=" + encodeURIComponent(training.value);
@@ -63,6 +74,7 @@ function qrAttendancePanel(events, selectedTrainingId) {
             const response = await fetch("/admin/attendance/scan", { method: "POST", body: form });
             const data = await response.json();
             showResult(data.message || "Scan selesai.", Boolean(data.ok));
+            showToast(data.message || "Scan selesai.", Boolean(data.ok) && !data.duplicate);
           } catch {
             showResult("Scanner tidak dapat menghubungi server.", false);
           } finally {

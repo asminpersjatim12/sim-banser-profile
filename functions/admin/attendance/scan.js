@@ -1,4 +1,4 @@
-import { redirectAfterPost, requireAdmin } from "../../lib/admin-page.js";
+import { requireAdmin } from "../../lib/admin-page.js";
 import { parseQrPayload } from "../../lib/attendance-qr.js";
 
 export async function onRequest({ request, env }) {
@@ -22,9 +22,21 @@ export async function onRequest({ request, env }) {
   ).bind(trainingId, parsed.token).first();
   if (!participant) return Response.json({ ok: false, message: "QR tidak valid untuk kegiatan ini." }, { status: 404 });
 
+  const existing = await env.DB.prepare(
+    "SELECT attendance_date FROM training_material_attendance WHERE training_id = ? AND member_id = ? AND material_number = ?"
+  ).bind(trainingId, participant.member_id, materialNumber).first();
+  if (existing) {
+    return Response.json({
+      ok: true,
+      duplicate: true,
+      name: participant.full_name,
+      message: `${participant.full_name} sudah presensi untuk materi ini.`,
+    });
+  }
+
   const now = new Date().toISOString();
   await env.DB.prepare(
-    "INSERT INTO training_material_attendance (training_id, member_id, material_number, attendance_date, status, notes, created_at) VALUES (?, ?, ?, ?, 'hadir', 'QR scanner', ?) ON CONFLICT (training_id, member_id, material_number) DO UPDATE SET attendance_date = excluded.attendance_date, status = 'hadir', notes = 'QR scanner'"
+    "INSERT INTO training_material_attendance (training_id, member_id, material_number, attendance_date, status, notes, created_at) VALUES (?, ?, ?, ?, 'hadir', 'QR scanner', ?)"
   ).bind(trainingId, participant.member_id, materialNumber, attendanceDate, now).run();
   return Response.json({ ok: true, name: participant.full_name, message: `${participant.full_name} tercatat hadir.` });
 }
