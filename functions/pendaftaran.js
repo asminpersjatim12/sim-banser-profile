@@ -1,5 +1,54 @@
 import { escape, htmlResponse, redirectAfterPost, validateDate } from "./lib/admin-page.js";
 
+const eastJavaSatkorcab = [
+  ["SATKORCAB Kota Surabaya", "XII-01"], ["SATKORCAB Kabupaten Sidoarjo", "XII-02"],
+  ["SATKORCAB Kabupaten Gresik", "XII-03"], ["SATKORCAB Kota Mojokerto", "XII-04"],
+  ["SATKORCAB Kabupaten Mojokerto", "XII-05"], ["SATKORCAB Kabupaten Jombang", "XII-06"],
+  ["SATKORCAB Kota Pasuruan", "XII-07"], ["SATKORCAB Kabupaten Pasuruan", "XII-08"],
+  ["SATKORCAB Kota Malang", "XII-09"], ["SATKORCAB Kabupaten Malang", "XII-10"],
+  ["SATKORCAB Kabupaten Blitar", "XII-11"], ["SATKORCAB Kota Blitar", "XII-12"],
+  ["SATKORCAB Kabupaten Lumajang", "XII-13"], ["SATKORCAB Kabupaten Jember", "XII-14"],
+  ["SATKORCAB Kabupaten Bondowoso", "XII-15"], ["SATKORCAB Kabupaten Situbondo", "XII-16"],
+  ["SATKORCAB Kota Probolinggo", "XII-17"], ["SATKORCAB Kabupaten Probolinggo", "XII-18"],
+  ["SATKORCAB Kabupaten Banyuwangi", "XII-19"], ["SATKORCAB Kota Kediri", "XII-20"],
+  ["SATKORCAB Kabupaten Kediri", "XII-21"], ["SATKORCAB Kabupaten Tulungagung", "XII-22"],
+  ["SATKORCAB Kabupaten Trenggalek", "XII-23"], ["SATKORCAB Kabupaten Sampang", "XII-24"],
+  ["SATKORCAB Kabupaten Nganjuk", "XII-25"], ["SATKORCAB Kota Madiun", "XII-26"],
+  ["SATKORCAB Kabupaten Madiun", "XII-27"], ["SATKORCAB Kabupaten Magetan", "XII-28"],
+  ["SATKORCAB Kabupaten Ngawi", "XII-29"], ["SATKORCAB Kabupaten Pacitan", "XII-30"],
+  ["SATKORCAB Kabupaten Ponorogo", "XII-31"], ["SATKORCAB Kabupaten Bojonegoro", "XII-32"],
+  ["SATKORCAB Kabupaten Pamekasan", "XII-33"], ["SATKORCAB Kabupaten Lamongan", "XII-34"],
+  ["SATKORCAB Kabupaten Tuban", "XII-35"], ["SATKORCAB Kabupaten Sumenep", "XII-36"],
+  ["SATKORCAB Kabupaten Bangkalan", "XII-37"], ["SATKORCAB Kota Batu", "XII-38"],
+  ["SATKORCAB Bawean", "XII-39"], ["SATKORCAB Kraksaan", "XII-40"],
+  ["SATKORCAB Bangil", "XII-41"], ["SATKORCAB Kencong", "XII-42"],
+];
+
+const otherProvinceSatkorwil = [
+  ["SATKORWIL Provinsi Aceh", "I"], ["SATKORWIL Provinsi Sumatera Utara", "II"],
+  ["SATKORWIL Provinsi Sumatera Barat", "III"], ["SATKORWIL Provinsi Riau", "IV"],
+  ["SATKORWIL Provinsi Jambi", "V"], ["SATKORWIL Provinsi Sumatera Selatan", "VI"],
+  ["SATKORWIL Provinsi Lampung", "VII"], ["SATKORWIL Provinsi DKI Jakarta", "VIII"],
+  ["SATKORWIL Provinsi Jawa Barat", "IX"], ["SATKORWIL Provinsi Jawa Tengah", "X"],
+  ["SATKORWIL Daerah Istimewa Yogyakarta", "XI"], ["SATKORWIL Provinsi Jawa Timur", "XII"],
+  ["SATKORWIL Provinsi Kalimantan Barat", "XIII"], ["SATKORWIL Provinsi Kalimantan Selatan", "XIV"],
+  ["SATKORWIL Provinsi Kalimantan Tengah", "XV"], ["SATKORWIL Provinsi Kalimantan Timur", "XVI"],
+  ["SATKORWIL Provinsi Sulawesi Selatan", "XVII"], ["SATKORWIL Provinsi Sulawesi Tenggara", "XVIII"],
+  ["SATKORWIL Provinsi Sulawesi Tengah", "XIX"], ["SATKORWIL Provinsi Sulawesi Utara", "XX"],
+  ["SATKORWIL Provinsi Bali", "XXI"], ["SATKORWIL Provinsi Nusa Tenggara Barat", "XXII"],
+  ["SATKORWIL Provinsi Nusa Tenggara Timur", "XXIII"], ["SATKORWIL Provinsi Maluku", "XXIV"],
+  ["SATKORWIL Provinsi Papua", "XXV"], ["SATKORWIL Provinsi Bengkulu", "XXVI"],
+  ["SATKORWIL Provinsi Banten", "XXVII"], ["SATKORWIL Provinsi Kepulauan Bangka Belitung", "XXVIII"],
+  ["SATKORWIL Provinsi Maluku Utara", "XXIX"], ["SATKORWIL Provinsi Gorontalo", "XXX"],
+  ["SATKORWIL Provinsi Kepulauan Riau", "XXXI"], ["SATKORWIL Provinsi Sulawesi Barat", "XXXII"],
+  ["SATKORWIL Provinsi Papua Barat", "XXXIII"], ["SATKORWIL Provinsi Kalimantan Utara", "XXXIV"],
+];
+
+const allowedDelegations = new Set([
+  ...eastJavaSatkorcab.map(([name, code]) => `${name} (${code})`),
+  ...otherProvinceSatkorwil.map(([name, code]) => `${name} (${code})`),
+]);
+
 function jakartaDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -23,6 +72,9 @@ function pageContent(trainings, specialUnits, selectedId, url) {
   const success = url.searchParams.has("submitted");
   const options = `<option value="">Pilih kegiatan diklat</option>${trainings.map((training) => `<option value="${training.id}" data-program-code="${escape(training.program_code)}"${String(training.id) === selectedId ? " selected" : ""}>${escape(trainingLabel(training))} · ${escape(training.starts_on)}</option>`).join("")}`;
   const specialUnitOptions = specialUnits.map((unit) => `<option value="${escape(unit.code)}">${escape(unit.name)} — ${escape(unit.description)}</option>`).join("");
+  const delegationOptions = `<option value="">Pilih asal utusan</option>
+    <optgroup label="42 Satkorcab Jawa Timur">${eastJavaSatkorcab.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>
+    <optgroup label="Satkorwil Indonesia">${otherProvinceSatkorwil.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>`;
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -70,7 +122,7 @@ function pageContent(trainings, specialUnits, selectedId, url) {
       <div class="mb-3"><label class="form-label fw-semibold" for="training_id">Kegiatan diklat *</label><select class="form-select" id="training_id" name="training_id" required>${options}</select>${selected ? `<div class="form-text">${escape(selected.location || "Lokasi akan diinformasikan panitia")} · ${escape(selected.starts_on)} – ${escape(selected.ends_on)}</div>` : ""}</div>
       <div class="row g-3">
         <div class="col-md-6"><label class="form-label fw-semibold" for="full_name">Nama lengkap *</label><input class="form-control" id="full_name" name="full_name" maxlength="160" autocomplete="name" required></div>
-        <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><input class="form-control" id="delegation" name="delegation" maxlength="160" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><select class="form-select" id="delegation" name="delegation" required>${delegationOptions}</select><div class="form-text">Pilih Satkorcab Jawa Timur atau Satkorwil dari provinsi lain.</div></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="whatsapp">Nomor WhatsApp *</label><input class="form-control" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="08xxxxxxxxxx" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="birth_place">Tempat lahir *</label><input class="form-control" id="birth_place" name="birth_place" maxlength="100" required></div>
         <div class="col-md-6"><label class="form-label fw-semibold" for="birth_date">Tanggal lahir *</label><input class="form-control" id="birth_date" name="birth_date" type="date" autocomplete="bday" required></div>
@@ -129,7 +181,7 @@ async function submitRegistration(request, env) {
   const honeypotPath = "/pendaftaran?error=Formulir%20tidak%20dapat%20diproses.";
   const whatsappDigits = whatsapp.replace(/\D/g, "");
   if (website || form.get("consent") !== "on" || !Number.isSafeInteger(trainingId) || trainingId < 1 ||
-    !fullName || !delegation || !whatsapp || !birthPlace || !validateDate(birthDate) ||
+    !fullName || !allowedDelegations.has(delegation) || !whatsapp || !birthPlace || !validateDate(birthDate) ||
     !/^\d{16}$/.test(nationalId) || !address || !district || !education || !occupation ||
     fullName.length > 160 || delegation.length > 160 || !/^\+?[0-9][0-9 -]{7,19}$/.test(whatsapp) ||
     whatsappDigits.length < 9 || whatsappDigits.length > 15 ||
