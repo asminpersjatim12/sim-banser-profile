@@ -5,12 +5,7 @@ export function createAttendanceToken() {
 }
 
 export function qrPayload(trainingId, token) {
-  return JSON.stringify({
-    app: "sim-banser",
-    type: "participant-attendance",
-    trainingId,
-    token,
-  });
+  return token;
 }
 
 export function parseQrPayload(value) {
