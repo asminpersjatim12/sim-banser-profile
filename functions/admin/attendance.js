@@ -239,14 +239,10 @@ export async function onRequest(context) {
 
   if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
   const url = new URL(request.url);
-  const [{ results: events }, { results: participants }, { results: members }, { results: records }] = await Promise.all([
+  const [{ results: events }, { results: records }] = await Promise.all([
     env.DB.prepare(
       "SELECT e.id, e.name, e.cohort_number, p.name AS program_name FROM training_events e JOIN training_programs p ON p.code = e.program_code ORDER BY e.starts_on DESC"
     ).all(),
-    env.DB.prepare(
-      "SELECT tp.training_id, m.id AS member_id, m.full_name, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name FROM training_participants tp JOIN training_events e ON e.id = tp.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = tp.member_id WHERE tp.screening_status = 'lolos' ORDER BY e.starts_on DESC, m.full_name COLLATE NOCASE"
-    ).all(),
-    env.DB.prepare("SELECT id, full_name, membership_number FROM members ORDER BY full_name COLLATE NOCASE").all(),
     env.DB.prepare(
       "SELECT attendance_date, attendance_type, status, notes, training_name, full_name, material_number FROM (SELECT a.attendance_date, a.attendance_type, a.status, a.notes, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name, m.full_name, NULL AS material_number, a.id AS record_id FROM attendance_records a JOIN training_events e ON e.id = a.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = a.member_id UNION ALL SELECT a.attendance_date, 'peserta' AS attendance_type, a.status, a.notes, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name, m.full_name, a.material_number, a.material_number AS record_id FROM training_material_attendance a JOIN training_events e ON e.id = a.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = a.member_id) ORDER BY attendance_date DESC, record_id DESC LIMIT 200"
     ).all(),
@@ -259,6 +255,6 @@ export async function onRequest(context) {
   const graduationRows = selectedTrainingId ? await env.DB.prepare(
     "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
   ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
-  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1></div></div>${message}${qrAttendancePanel(events, selectedTrainingId)}${attendanceForm(events, participants, members, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1><p class="muted">Presensi peserta dilakukan melalui QR scanner.</p></div></div>${message}${qrAttendancePanel(events, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
   return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
 }
