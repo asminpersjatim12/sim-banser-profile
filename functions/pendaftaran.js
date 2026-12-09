@@ -1,30 +1,52 @@
 import { escape, htmlResponse, redirectAfterPost, validateDate } from "./lib/admin-page.js";
 
 const eastJavaSatkorcab = [
-  "Bangkalan", "Banyuwangi", "Blitar", "Bojonegoro", "Bondowoso", "Gresik",
-  "Jember", "Jombang", "Kediri", "Lamongan", "Lumajang", "Madiun", "Magetan",
-  "Malang", "Mojokerto", "Nganjuk", "Ngawi", "Pacitan", "Pamekasan",
-  "Pasuruan", "Ponorogo", "Probolinggo", "Sampang", "Sidoarjo", "Situbondo",
-  "Sumenep", "Trenggalek", "Tuban", "Tulungagung", "Kota Batu", "Kota Blitar",
-  "Kota Kediri", "Kota Madiun", "Kota Malang", "Kota Mojokerto", "Kota Pasuruan",
-  "Kota Probolinggo", "Kota Surabaya",
+  ["SATKORCAB Kota Surabaya", "XII-01"], ["SATKORCAB Kabupaten Sidoarjo", "XII-02"],
+  ["SATKORCAB Kabupaten Gresik", "XII-03"], ["SATKORCAB Kota Mojokerto", "XII-04"],
+  ["SATKORCAB Kabupaten Mojokerto", "XII-05"], ["SATKORCAB Kabupaten Jombang", "XII-06"],
+  ["SATKORCAB Kota Pasuruan", "XII-07"], ["SATKORCAB Kabupaten Pasuruan", "XII-08"],
+  ["SATKORCAB Kota Malang", "XII-09"], ["SATKORCAB Kabupaten Malang", "XII-10"],
+  ["SATKORCAB Kabupaten Blitar", "XII-11"], ["SATKORCAB Kota Blitar", "XII-12"],
+  ["SATKORCAB Kabupaten Lumajang", "XII-13"], ["SATKORCAB Kabupaten Jember", "XII-14"],
+  ["SATKORCAB Kabupaten Bondowoso", "XII-15"], ["SATKORCAB Kabupaten Situbondo", "XII-16"],
+  ["SATKORCAB Kota Probolinggo", "XII-17"], ["SATKORCAB Kabupaten Probolinggo", "XII-18"],
+  ["SATKORCAB Kabupaten Banyuwangi", "XII-19"], ["SATKORCAB Kota Kediri", "XII-20"],
+  ["SATKORCAB Kabupaten Kediri", "XII-21"], ["SATKORCAB Kabupaten Tulungagung", "XII-22"],
+  ["SATKORCAB Kabupaten Trenggalek", "XII-23"], ["SATKORCAB Kabupaten Sampang", "XII-24"],
+  ["SATKORCAB Kabupaten Nganjuk", "XII-25"], ["SATKORCAB Kota Madiun", "XII-26"],
+  ["SATKORCAB Kabupaten Madiun", "XII-27"], ["SATKORCAB Kabupaten Magetan", "XII-28"],
+  ["SATKORCAB Kabupaten Ngawi", "XII-29"], ["SATKORCAB Kabupaten Pacitan", "XII-30"],
+  ["SATKORCAB Kabupaten Ponorogo", "XII-31"], ["SATKORCAB Kabupaten Bojonegoro", "XII-32"],
+  ["SATKORCAB Kabupaten Pamekasan", "XII-33"], ["SATKORCAB Kabupaten Lamongan", "XII-34"],
+  ["SATKORCAB Kabupaten Tuban", "XII-35"], ["SATKORCAB Kabupaten Sumenep", "XII-36"],
+  ["SATKORCAB Kabupaten Bangkalan", "XII-37"], ["SATKORCAB Kota Batu", "XII-38"],
+  ["SATKORCAB Bawean", "XII-39"], ["SATKORCAB Kraksaan", "XII-40"],
+  ["SATKORCAB Bangil", "XII-41"], ["SATKORCAB Kencong", "XII-42"],
 ];
 
 const otherProvinceSatkorwil = [
-  "Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Jambi", "Sumatera Selatan",
-  "Bengkulu", "Lampung", "Kepulauan Bangka Belitung", "Kepulauan Riau",
-  "DKI Jakarta", "Jawa Barat", "Jawa Tengah", "DI Yogyakarta", "Banten",
-  "Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur", "Kalimantan Barat",
-  "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur",
-  "Kalimantan Utara", "Sulawesi Utara", "Sulawesi Tengah", "Sulawesi Selatan",
-  "Sulawesi Tenggara", "Gorontalo", "Sulawesi Barat", "Maluku", "Maluku Utara",
-  "Papua", "Papua Barat", "Papua Selatan", "Papua Tengah", "Papua Pegunungan",
-  "Papua Barat Daya",
+  ["SATKORWIL Provinsi Aceh", "I"], ["SATKORWIL Provinsi Sumatera Utara", "II"],
+  ["SATKORWIL Provinsi Sumatera Barat", "III"], ["SATKORWIL Provinsi Riau", "IV"],
+  ["SATKORWIL Provinsi Jambi", "V"], ["SATKORWIL Provinsi Sumatera Selatan", "VI"],
+  ["SATKORWIL Provinsi Lampung", "VII"], ["SATKORWIL Provinsi DKI Jakarta", "VIII"],
+  ["SATKORWIL Provinsi Jawa Barat", "IX"], ["SATKORWIL Provinsi Jawa Tengah", "X"],
+  ["SATKORWIL Daerah Istimewa Yogyakarta", "XI"], ["SATKORWIL Provinsi Jawa Timur", "XII"],
+  ["SATKORWIL Provinsi Kalimantan Barat", "XIII"], ["SATKORWIL Provinsi Kalimantan Selatan", "XIV"],
+  ["SATKORWIL Provinsi Kalimantan Tengah", "XV"], ["SATKORWIL Provinsi Kalimantan Timur", "XVI"],
+  ["SATKORWIL Provinsi Sulawesi Selatan", "XVII"], ["SATKORWIL Provinsi Sulawesi Tenggara", "XVIII"],
+  ["SATKORWIL Provinsi Sulawesi Tengah", "XIX"], ["SATKORWIL Provinsi Sulawesi Utara", "XX"],
+  ["SATKORWIL Provinsi Bali", "XXI"], ["SATKORWIL Provinsi Nusa Tenggara Barat", "XXII"],
+  ["SATKORWIL Provinsi Nusa Tenggara Timur", "XXIII"], ["SATKORWIL Provinsi Maluku", "XXIV"],
+  ["SATKORWIL Provinsi Papua", "XXV"], ["SATKORWIL Provinsi Bengkulu", "XXVI"],
+  ["SATKORWIL Provinsi Banten", "XXVII"], ["SATKORWIL Provinsi Kepulauan Bangka Belitung", "XXVIII"],
+  ["SATKORWIL Provinsi Maluku Utara", "XXIX"], ["SATKORWIL Provinsi Gorontalo", "XXX"],
+  ["SATKORWIL Provinsi Kepulauan Riau", "XXXI"], ["SATKORWIL Provinsi Sulawesi Barat", "XXXII"],
+  ["SATKORWIL Provinsi Papua Barat", "XXXIII"], ["SATKORWIL Provinsi Kalimantan Utara", "XXXIV"],
 ];
 
 const allowedDelegations = new Set([
-  ...eastJavaSatkorcab.map((name) => `Satkorcab ${name}`),
-  ...otherProvinceSatkorwil.map((name) => `Satkorwil ${name}`),
+  ...eastJavaSatkorcab.map(([name, code]) => `${name} (${code})`),
+  ...otherProvinceSatkorwil.map(([name, code]) => `${name} (${code})`),
 ]);
 
 function jakartaDate() {
@@ -51,8 +73,8 @@ function pageContent(trainings, specialUnits, selectedId, url) {
   const options = `<option value="">Pilih kegiatan diklat</option>${trainings.map((training) => `<option value="${training.id}" data-program-code="${escape(training.program_code)}"${String(training.id) === selectedId ? " selected" : ""}>${escape(trainingLabel(training))} · ${escape(training.starts_on)}</option>`).join("")}`;
   const specialUnitOptions = specialUnits.map((unit) => `<option value="${escape(unit.code)}">${escape(unit.name)} — ${escape(unit.description)}</option>`).join("");
   const delegationOptions = `<option value="">Pilih asal utusan</option>
-    <optgroup label="Satkorcab Jawa Timur">${eastJavaSatkorcab.map((name) => `<option value="Satkorcab ${escape(name)}">Satkorcab ${escape(name)}</option>`).join("")}</optgroup>
-    <optgroup label="Satkorwil luar Jawa Timur">${otherProvinceSatkorwil.map((name) => `<option value="Satkorwil ${escape(name)}">Satkorwil ${escape(name)}</option>`).join("")}</optgroup>`;
+    <optgroup label="42 Satkorcab Jawa Timur">${eastJavaSatkorcab.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>
+    <optgroup label="Satkorwil Indonesia">${otherProvinceSatkorwil.map(([name, code]) => `<option value="${escape(`${name} (${code})`)}">${escape(name)} — ${escape(code)}</option>`).join("")}</optgroup>`;
   return `<!doctype html>
 <html lang="id">
 <head>
