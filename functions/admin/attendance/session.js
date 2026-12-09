@@ -24,7 +24,7 @@ export async function onRequest({ request, env }) {
 
   if (action !== "start") return redirectAfterPost(request, "/admin/attendance?error=Aksi%20sesi%20presensi%20tidak%20valid.");
   const materialNumber = Number(form.get("material_number"));
-  if (!Number.isSafeInteger(materialNumber) || materialNumber < 1 || materialNumber > 22 || !Number.isSafeInteger(companyNumber) || companyNumber < 1 || !Number.isSafeInteger(platoonNumber) || platoonNumber < 1 || platoonNumber > 3) {
+  if (!Number.isSafeInteger(materialNumber) || materialNumber < 1 || materialNumber > 22 || !Number.isSafeInteger(companyNumber) || companyNumber < 1 || companyNumber > 3 || !Number.isSafeInteger(platoonNumber) || platoonNumber < 1 || platoonNumber > 3) {
     return redirectAfterPost(request, "/admin/attendance?error=Pilih%20materi%20yang%20akan%20dipakai.");
   }
   const training = await env.DB.prepare("SELECT id FROM training_events WHERE id = ?").bind(trainingId).first();
@@ -33,8 +33,8 @@ export async function onRequest({ request, env }) {
   if (existing) return redirectAfterPost(request, `/admin/attendance?training_id=${trainingId}&attendance_date=${encodeURIComponent(attendanceDate)}&company_number=${companyNumber}&platoon_number=${platoonNumber}&error=Sesi%20presensi%20masih%20aktif.`);
   const group = await env.DB.prepare(
     `WITH ranked AS (
-      SELECT ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 90) + 1 AS company_number,
-        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 90) / 30) + 1 AS platoon_number
+      SELECT ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 150) + 1 AS company_number,
+        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 150) / 50) + 1 AS platoon_number
       FROM training_participants tp WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
     )
     SELECT COUNT(*) AS total FROM ranked WHERE company_number = ? AND platoon_number = ?`

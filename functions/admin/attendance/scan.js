@@ -24,8 +24,8 @@ export async function onRequest({ request, env }) {
   const participant = await env.DB.prepare(
     `WITH ranked AS (
       SELECT tp.training_id, tp.member_id,
-        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 90) + 1 AS company_number,
-        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 90) / 30) + 1 AS platoon_number
+        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 150) + 1 AS company_number,
+        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 150) / 50) + 1 AS platoon_number
       FROM training_participants tp
       WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
     )
@@ -57,8 +57,8 @@ export async function onRequest({ request, env }) {
   const counts = await env.DB.prepare(
     `WITH ranked AS (
       SELECT tp.member_id,
-        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 90) + 1 AS company_number,
-        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 90) / 30) + 1 AS platoon_number
+        ((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) / 150) + 1 AS company_number,
+        (((ROW_NUMBER() OVER (ORDER BY tp.id) - 1) % 150) / 50) + 1 AS platoon_number
       FROM training_participants tp
       WHERE tp.training_id = ? AND tp.screening_status = 'lolos'
     )
