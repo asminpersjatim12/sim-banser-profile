@@ -335,6 +335,39 @@ function page(error = "") {
       text-align: center;
     }
 
+    /* Keep the administrator entry point focused on a centered Bootstrap card. */
+    body { background: #f8f9fa; }
+    .brand-panel { display: none !important; }
+    .form-panel {
+      position: relative;
+      flex: 0 0 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(242, 205, 98, .16), transparent 30rem),
+        #f8f9fa;
+    }
+    .form-top { display: none; }
+    .login-card {
+      margin: 0 auto;
+      border: 0;
+      box-shadow: 0 .75rem 2rem rgba(23, 58, 44, .12);
+    }
+    .mobile-brand {
+      display: flex !important;
+      justify-content: center;
+    }
+    .form-footer {
+      position: absolute;
+      right: 1rem;
+      bottom: 1rem;
+      left: 1rem;
+    }
+
     @media (max-width: 991.98px) {
       .form-panel { min-height: 100vh; min-height: 100dvh; padding: 1.2rem; }
       .form-top { display: none; }
@@ -419,7 +452,7 @@ function page(error = "") {
         </div>
 
         <section class="login-card" aria-labelledby="login-title">
-          <div class="mobile-brand d-lg-none">
+          <div class="mobile-brand">
             <span class="brand-mark"><img src="/assets/banser-logo.png" alt=""></span>
             <span class="brand-name">
               <span>Satkorwil Banser</span>
