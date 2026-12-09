@@ -30,88 +30,65 @@ function pageContent(trainings, specialUnits, selectedId, url) {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#123528">
   <link rel="icon" type="image/png" href="/assets/banser-logo.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <title>Pendaftaran Diklat | SIM BANSER JATIM</title>
   <style>
-    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d2a38;background:#f8f7f2;font-synthesis:none}
-    *{box-sizing:border-box}
-    [hidden]{display:none!important}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 10%,#f2cd6230,transparent 30rem),#f5f6f2}
-    header{padding:1rem max(1.25rem,calc((100vw - 1120px)/2));background:#123528;color:#fff}
-    .brand{display:flex;align-items:center;gap:.8rem;font-size:.95rem;font-weight:900;letter-spacing:.02em}
-    .brand img{width:46px;height:46px;padding:3px;border:1px solid #f2cd62;border-radius:14px;background:#fff;object-fit:contain}
-    main{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(2rem,6vw,5rem);align-items:start;width:min(1120px,calc(100% - 2rem));margin:clamp(2rem,7vh,5rem) auto}
-    .intro-panel{position:sticky;top:2rem;padding:2rem 0}
-    .eyebrow{display:inline-flex;align-items:center;gap:.5rem;margin:0 0 .85rem;color:#a71f2b;font-size:.72rem;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
-    .eyebrow:before{width:1.5rem;height:2px;background:#a71f2b;content:""}
-    h1{margin:0 0 1rem;color:#173a2c;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.5rem,5vw,4.2rem);letter-spacing:-.045em;line-height:1.02}
-    .intro{max-width:34rem;margin:0;color:#667079;font-size:1rem;line-height:1.75}
-    .steps{display:grid;gap:.9rem;margin-top:2rem}
-    .step{display:flex;align-items:flex-start;gap:.8rem;color:#34404d;font-size:.88rem;line-height:1.5}
-    .step-number{display:grid;width:1.8rem;height:1.8rem;flex:none;place-items:center;border:1px solid #e7dfcf;border-radius:50%;background:#fff;color:#176b45;font-size:.75rem;font-weight:900}
-    .panel{padding:clamp(1.25rem,3vw,2rem);border:1px solid #e7dfcf;border-radius:1.25rem;background:#fff;box-shadow:0 22px 65px #173a2c12}
-    .form-heading{margin:0 0 1.4rem;color:#173a2c;font-family:Georgia,serif;font-size:1.45rem}
-    .details-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}
-    .field.full{grid-column:1/-1}
-    .field{display:flex;flex-direction:column;gap:.45rem;margin-bottom:1.1rem}
-    label{color:#173a2c;font-size:.82rem;font-weight:800}
-    input,select,textarea{width:100%;min-height:48px;padding:.8rem .9rem;border:1px solid #d6dcd5;border-radius:.7rem;background:#fff;color:#1d2a38;font:inherit;transition:border-color .15s,box-shadow .15s}
-    textarea{min-height:96px;resize:vertical}
-    input:focus,select:focus,textarea:focus{outline:0;border-color:#176b45;box-shadow:0 0 0 4px #176b4518}
-    .hint{color:#667079;font-size:.76rem;line-height:1.5}
-    .button{display:inline-flex;width:100%;min-height:50px;justify-content:center;align-items:center;padding:.85rem 1.1rem;border:0;border-radius:.7rem;background:linear-gradient(135deg,#176b45,#123528);color:#fff;font:inherit;font-weight:900;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s}
-    .button:hover{transform:translateY(-1px);box-shadow:0 10px 24px #1235282c}
-    .notice{margin:0 0 1rem;padding:1rem;border-radius:.75rem;line-height:1.5}
-    .notice.error{border:1px solid #e6b9b9;background:#fff1f1;color:#7e2020}
-    .notice.success{border:1px solid #b8d7c8;background:#edf7f1;color:#175d3c}
-    .closed{padding:1.25rem;border:1px dashed #d6d1c5;border-radius:.7rem;color:#667079;line-height:1.6}
-    .consent{display:flex;align-items:flex-start;gap:.65rem;margin:1.25rem 0;color:#4e5961;font-size:.78rem;line-height:1.55}
-    .consent input{width:17px;min-height:17px;flex:none;margin:.1rem 0 0;accent-color:#176b45}
-    .special-unit{padding:.9rem;border:1px solid #e7dfcf;border-radius:.8rem;background:#fbfaf6}
+    body{background:#f8f9fa}
+    .brand-logo{width:44px;height:44px;padding:3px;border:1px solid #f2cd62;border-radius:12px;background:#fff;object-fit:contain}
+    .intro-panel{position:sticky;top:2rem}
+    .eyebrow{letter-spacing:.14em}
+    .hero-title{font-family:Georgia,"Times New Roman",serif}
+    .form-card{border:0;border-radius:1rem}
+    .special-unit{background:#f8f9fa}
     .trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
-    footer{grid-column:1/-1;margin-top:-1rem;text-align:center}
-    footer a{color:#a71f2b;font-size:.85rem;font-weight:800;text-decoration:none}
-    @media(max-width:800px){main{grid-template-columns:1fr;gap:1.25rem;margin:2rem auto}.intro-panel{position:static;padding:0}.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-top:1.25rem}.step{font-size:.76rem}.step-number{width:1.6rem;height:1.6rem}}
-    @media(max-width:520px){header{padding:.8rem 1rem}main{width:calc(100% - 1.25rem);margin:1.5rem auto}.steps{grid-template-columns:1fr}.step{font-size:.83rem}.panel{padding:1.15rem;border-radius:1rem}.details-grid{grid-template-columns:1fr}.field.full{grid-column:auto}footer{margin-top:0}}
+    @media(max-width:991.98px){.intro-panel{position:static}}
   </style>
 </head>
 <body>
-  <header><a class="brand" href="/" style="color:inherit;text-decoration:none"><img src="/assets/banser-logo.png" alt=""> SIM BANSER JATIM</a></header>
-  <main>
-    <section class="intro-panel" aria-labelledby="registration-title">
-    <p class="eyebrow">Portal peserta</p>
-    <h1 id="registration-title">Pendaftaran Diklat</h1>
-    <p class="intro">Pilih kegiatan yang tersedia dan isi data diri dengan benar. Pendaftaran akan masuk ke proses screening administrasi oleh panitia; presensi baru tersedia setelah dinyatakan lolos.</p>
-    <div class="steps" aria-label="Tahapan pendaftaran">
-      <div class="step"><span class="step-number">1</span><span>Isi identitas dan pilih diklat.</span></div>
-      <div class="step"><span class="step-number">2</span><span>Panitia memeriksa administrasi.</span></div>
-      <div class="step"><span class="step-number">3</span><span>Presensi dilakukan saat kegiatan berlangsung dan menjadi dasar kelulusan: 10 poin per materi, 22 materi (220 poin = 100%).</span></div>
-    </div>
+  <header class="bg-success-subtle border-bottom border-success">
+    <nav class="container navbar navbar-expand-lg py-3">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-success-emphasis" href="/">
+        <img class="brand-logo" src="/assets/banser-logo.png" alt="">
+        <span>SIM BANSER JATIM</span>
+      </a>
+    </nav>
+  </header>
+  <main class="container py-4 py-lg-5">
+    <div class="row g-4 g-lg-5 align-items-start">
+    <section class="col-lg-5 intro-panel" aria-labelledby="registration-title">
+    <p class="eyebrow text-danger fw-bold text-uppercase mb-2">Portal peserta</p>
+    <h1 id="registration-title" class="hero-title display-4 fw-bold text-success-emphasis mb-3">Pendaftaran Diklat</h1>
+    <p class="lead text-secondary">Pilih kegiatan yang tersedia dan isi data diri dengan benar.</p>
+    <div class="alert alert-success border-0 shadow-sm mt-4" role="note">Data pendaftaran akan diperiksa oleh panitia. Pastikan seluruh informasi yang dikirim sudah benar.</div>
     </section>
-    <section class="form-column" aria-label="Formulir pendaftaran">
-    ${success ? `<div class="notice success" role="status"><strong>Pendaftaran berhasil dikirim.</strong><br>Panitia akan memeriksa data administrasi Anda. Status awal pendaftaran adalah menunggu screening.</div>` : ""}
-    ${error ? `<div class="notice error" role="alert">${escape(error)}</div>` : ""}
-    ${trainings.length ? `<form class="panel" method="post" action="/pendaftaran">
-      <h2 class="form-heading">Data pendaftaran</h2>
-      <div class="field"><label for="training_id">Kegiatan diklat *</label><select id="training_id" name="training_id" required>${options}</select>${selected ? `<span class="hint">${escape(selected.location || "Lokasi akan diinformasikan panitia")} · ${escape(selected.starts_on)} – ${escape(selected.ends_on)}</span>` : ""}</div>
-      <div class="details-grid">
-        <div class="field"><label for="full_name">Nama lengkap *</label><input id="full_name" name="full_name" maxlength="160" autocomplete="name" required></div>
-        <div class="field"><label for="delegation">Utusan *</label><input id="delegation" name="delegation" maxlength="160" required></div>
-        <div class="field"><label for="whatsapp">Nomor WhatsApp *</label><input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="08xxxxxxxxxx" required></div>
-        <div class="field"><label for="birth_place">Tempat lahir *</label><input id="birth_place" name="birth_place" maxlength="100" required></div>
-        <div class="field"><label for="birth_date">Tanggal lahir *</label><input id="birth_date" name="birth_date" type="date" autocomplete="bday" required></div>
-        <div class="field"><label for="national_id">NIK *</label><input id="national_id" name="national_id" type="text" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" autocomplete="off" required><span class="hint">Masukkan 16 digit NIK.</span></div>
-        <div class="field"><label for="district">Kabupaten / kota *</label><input id="district" name="district" maxlength="120" autocomplete="address-level2" required></div>
-        <div class="field full"><label for="address">Alamat lengkap *</label><textarea id="address" name="address" maxlength="500" autocomplete="street-address" required></textarea></div>
-        <div class="field"><label for="education">Pendidikan terakhir *</label><input id="education" name="education" maxlength="120" required></div>
-        <div class="field"><label for="occupation">Pekerjaan *</label><input id="occupation" name="occupation" maxlength="120" required></div>
-        <div class="field special-unit full" id="special-unit-field" hidden><label for="special_unit_code">Satuan Khusus *</label><select id="special_unit_code" name="special_unit_code"><option value="">Pilih Satuan Khusus</option>${specialUnitOptions}</select><span class="hint">Pilih satuan khusus yang menjadi tujuan DIKLATSUS.</span></div>
+    <section class="col-lg-7" aria-label="Formulir pendaftaran">
+    ${success ? `<div class="alert alert-success" role="status"><strong>Pendaftaran berhasil dikirim.</strong><br>Panitia akan memeriksa data Anda.</div>` : ""}
+    ${error ? `<div class="alert alert-danger" role="alert">${escape(error)}</div>` : ""}
+    ${trainings.length ? `<form class="card form-card shadow-sm" method="post" action="/pendaftaran">
+      <div class="card-body p-4 p-lg-5">
+      <h2 class="h4 text-success-emphasis fw-bold mb-4">Data pendaftaran</h2>
+      <div class="mb-3"><label class="form-label fw-semibold" for="training_id">Kegiatan diklat *</label><select class="form-select" id="training_id" name="training_id" required>${options}</select>${selected ? `<div class="form-text">${escape(selected.location || "Lokasi akan diinformasikan panitia")} · ${escape(selected.starts_on)} – ${escape(selected.ends_on)}</div>` : ""}</div>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label fw-semibold" for="full_name">Nama lengkap *</label><input class="form-control" id="full_name" name="full_name" maxlength="160" autocomplete="name" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="delegation">Utusan *</label><input class="form-control" id="delegation" name="delegation" maxlength="160" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="whatsapp">Nomor WhatsApp *</label><input class="form-control" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="08xxxxxxxxxx" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="birth_place">Tempat lahir *</label><input class="form-control" id="birth_place" name="birth_place" maxlength="100" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="birth_date">Tanggal lahir *</label><input class="form-control" id="birth_date" name="birth_date" type="date" autocomplete="bday" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="national_id">NIK *</label><input class="form-control" id="national_id" name="national_id" type="text" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" autocomplete="off" required><div class="form-text">Masukkan 16 digit NIK.</div></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="district">Kabupaten / kota *</label><input class="form-control" id="district" name="district" maxlength="120" autocomplete="address-level2" required></div>
+        <div class="col-12"><label class="form-label fw-semibold" for="address">Alamat lengkap *</label><textarea class="form-control" id="address" name="address" maxlength="500" autocomplete="street-address" rows="3" required></textarea></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="education">Pendidikan terakhir *</label><input class="form-control" id="education" name="education" maxlength="120" required></div>
+        <div class="col-md-6"><label class="form-label fw-semibold" for="occupation">Pekerjaan *</label><input class="form-control" id="occupation" name="occupation" maxlength="120" required></div>
+        <div class="col-12 special-unit" id="special-unit-field" hidden><label class="form-label fw-semibold" for="special_unit_code">Satuan Khusus *</label><select class="form-select" id="special_unit_code" name="special_unit_code"><option value="">Pilih Satuan Khusus</option>${specialUnitOptions}</select><div class="form-text">Pilih satuan khusus tujuan DIKLATSUS.</div></div>
       </div>
       <div class="trap" aria-hidden="true"><label for="website">Biarkan kosong</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
-      <label class="consent"><input type="checkbox" name="consent" required><span>Saya menyatakan data yang dikirim benar dan menyetujui penggunaan NIK serta data pribadi ini hanya untuk administrasi pendaftaran diklat oleh panitia.</span></label>
-      <button class="button" type="submit">Kirim pendaftaran</button>
-    </form>` : `<div class="closed">Belum ada kegiatan yang membuka pendaftaran. Silakan kembali lagi setelah agenda diklat diumumkan.</div>`}
+      <div class="form-check mt-4 mb-4"><input class="form-check-input" type="checkbox" name="consent" id="consent" required><label class="form-check-label small text-secondary" for="consent">Saya menyatakan data yang dikirim benar dan menyetujui penggunaan data ini untuk administrasi pendaftaran diklat.</label></div>
+      <button class="btn btn-success btn-lg w-100" type="submit">Kirim pendaftaran</button>
+      </div>
+    </form>` : `<div class="alert alert-light border">Belum ada kegiatan yang membuka pendaftaran. Silakan kembali lagi setelah agenda diklat diumumkan.</div>`}
     </section>
-    <footer><a href="/">← Kembali ke profil BANSER JATIM</a></footer>
+    </div>
+    <footer class="text-center py-4"><a class="link-danger fw-semibold text-decoration-none" href="/">← Kembali ke profil BANSER JATIM</a></footer>
   </main>
   <script>
     (() => {
