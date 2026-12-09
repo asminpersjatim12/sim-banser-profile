@@ -33,11 +33,11 @@ export async function onRequest({ request, env }) {
     }
   }
 
-  const cards = participants.map((participant, index) => `<article class="qr-card"><div><strong>${index + 1}. ${escape(participant.full_name)}</strong><small>Peserta ${escape(activityName(training))}</small></div><canvas class="participant-qr" data-payload="${escape(qrPayload(training.id, participant.token))}" aria-label="QR ${escape(participant.full_name)}"></canvas></article>`).join("");
+  const cards = participants.map((participant, index) => `<article class="qr-card"><div><strong>${index + 1}. ${escape(participant.full_name)}</strong><small>Peserta ${escape(activityName(training))}</small></div><div class="participant-qr" data-payload="${escape(qrPayload(training.id, participant.token))}" aria-label="QR ${escape(participant.full_name)}"></div></article>`).join("");
   const content = `<div class="page-heading"><div><p class="eyebrow">Identitas peserta</p><h1>QR Peserta</h1></div><a class="button secondary" href="/admin/attendance?training_id=${training.id}">Kembali ke presensi</a></div>
     <section class="panel"><h2>${escape(activityName(training))}</h2><p class="muted">Cetak halaman ini atau bagikan QR masing-masing peserta. QR tidak memuat NIK atau data pribadi.</p><div class="qr-grid">${cards || `<div class="empty">Belum ada peserta yang lolos screening.</div>`}</div></section>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
-    <script>document.querySelectorAll(".participant-qr").forEach((canvas) => QRCode.toCanvas(canvas, canvas.dataset.payload, { width: 180, margin: 1 }));</script>
-    <style>.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}.qr-card{display:flex;align-items:center;gap:1rem;padding:1rem;border:1px solid #dfe8e2;border-radius:1rem;background:#fff}.qr-card canvas{width:120px!important;height:120px!important}.qr-card small{display:block;color:#68776e;margin-top:.35rem}</style>`;
+    <script src="/assets/qrcode.min.js"></script>
+    <script>document.querySelectorAll(".participant-qr").forEach((container) => new QRCode(container, { text: container.dataset.payload, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }));</script>
+    <style>.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}.qr-card{display:flex;align-items:center;gap:1rem;padding:1rem;border:1px solid #dfe8e2;border-radius:1rem;background:#fff}.participant-qr{width:120px;height:120px}.participant-qr img,.participant-qr canvas{display:block;width:120px!important;height:120px!important}.qr-card small{display:block;color:#68776e;margin-top:.35rem}</style>`;
   return htmlResponse(adminPage(auth.session.username, "attendance", "QR Peserta", content));
 }
