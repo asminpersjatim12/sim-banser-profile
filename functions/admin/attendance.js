@@ -37,6 +37,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
     </div>
     ${sessionControls}
     <div class="actions"><a class="button secondary" id="qr-card-link" href="/admin/attendance/qr?training_id=${selectedTrainingId}">Kelola QR peserta</a><button class="button" id="start-qr-scanner" type="button"${active ? "" : " disabled"}>${active ? "Buka kamera scanner" : "Mulai sesi untuk scan"}</button></div>
+    <div id="qr-camera-permission" class="notice" role="status">Saat membuka scanner, browser akan meminta izin menggunakan kamera HP.</div>
     <div id="qr-reader" hidden style="max-width:520px;margin-top:1rem"></div>
     <div id="qr-result" class="notice" hidden role="status"></div>
     <div id="qr-toast" class="qr-toast" hidden role="alert"></div>
@@ -49,6 +50,7 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
         const start = document.getElementById("start-qr-scanner");
         const reader = document.getElementById("qr-reader");
         const result = document.getElementById("qr-result");
+        const permission = document.getElementById("qr-camera-permission");
         const cardLink = document.getElementById("qr-card-link");
         let scanner;
         let busy = false;
@@ -94,13 +96,29 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           updateCardLink();
           window.location.href = "/admin/attendance?training_id=" + encodeURIComponent(training.value) + "&attendance_date=" + encodeURIComponent(date.value);
         });
+        async function requestCameraPermission() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("unsupported");
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          const track = stream.getVideoTracks()[0];
+          const cameraId = track && track.getSettings ? track.getSettings().deviceId : "";
+          stream.getTracks().forEach((item) => item.stop());
+          return cameraId;
+        }
         start.addEventListener("click", async () => {
           if (scanner) return;
           reader.hidden = false;
           scanner = new Html5Qrcode("qr-reader");
+          permission.className = "notice";
+          permission.textContent = "Meminta izin kamera...";
           try {
+            const cameraId = await requestCameraPermission();
             await scanner.start(
-              { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              cameraId || { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
               {
                 fps: 30,
                 qrbox: (viewfinderWidth, viewfinderHeight) => {
@@ -119,7 +137,9 @@ function qrAttendancePanel(events, selectedTrainingId, selectedAttendanceDate, a
           } catch {
             scanner = null;
             reader.hidden = true;
-            showResult("Kamera tidak dapat dibuka. Izinkan akses kamera pada HP.", false);
+            permission.className = "notice error";
+            permission.textContent = "Izin kamera belum diberikan. Pilih Izinkan pada pemberitahuan browser atau buka pengaturan izin kamera situs ini.";
+            showResult("Kamera tidak dapat dibuka karena izin kamera belum diberikan.", false);
           }
         });
         if (activeSession) {
