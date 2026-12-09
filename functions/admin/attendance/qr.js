@@ -14,14 +14,15 @@ export async function onRequest({ request, env }) {
 
   const url = new URL(request.url);
   const trainingId = Number(url.searchParams.get("training_id"));
+  const memberId = Number(url.searchParams.get("member_id")) || 0;
   const training = await env.DB.prepare(
     "SELECT e.id, e.name, e.cohort_number, p.name AS program_name FROM training_events e JOIN training_programs p ON p.code = e.program_code WHERE e.id = ?"
   ).bind(trainingId).first();
   if (!training) return new Response("Kegiatan tidak ditemukan.", { status: 404 });
 
   const { results: participants } = await env.DB.prepare(
-    "SELECT tp.member_id, m.full_name, q.token FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN participant_qr_tokens q ON q.training_id = tp.training_id AND q.member_id = tp.member_id AND q.active = 1 WHERE tp.training_id = ? AND tp.screening_status = 'lolos' ORDER BY m.full_name COLLATE NOCASE"
-  ).bind(trainingId).all();
+    "SELECT tp.member_id, m.full_name, q.token FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN participant_qr_tokens q ON q.training_id = tp.training_id AND q.member_id = tp.member_id AND q.active = 1 WHERE tp.training_id = ? AND tp.screening_status = 'lolos' AND (? = 0 OR tp.member_id = ?) ORDER BY m.full_name COLLATE NOCASE"
+  ).bind(trainingId, memberId, memberId).all();
   for (const participant of participants) {
     if (!participant.token) {
       const token = createAttendanceToken();
