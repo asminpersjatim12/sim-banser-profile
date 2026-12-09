@@ -3,7 +3,7 @@ import { escapeHtml, readSession } from "./auth.js";
 const styles = `
   :root{--navy:#173a2c;--navy2:#245c3e;--red:#a71f2b;--gold:#f2cd62;--cream:#f6f8f7;--ink:#1d2a38;--muted:#667079;--line:#e2e8e4;--green:#176b45}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:260px minmax(0,1fr);font-family:var(--bs-body-font-family,Arial),sans-serif;color:var(--ink);background:var(--cream)}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:260px minmax(0,1fr);font-family:"Plus Jakarta Sans",var(--bs-body-font-family),Arial,sans-serif;color:var(--ink);background:var(--cream)}
   aside{position:sticky;top:0;height:100vh;padding:1.5rem 1.25rem;background:linear-gradient(180deg,#10382a,#176b45);color:#fff;box-shadow:8px 0 30px rgba(23,58,44,.08)}
   .brand{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;font-weight:900}
   .brand-mark{width:42px;height:42px;display:grid;place-items:center;overflow:hidden;padding:2px;border:1px solid #f2cd62;border-radius:11px;background:#fff;flex:none}
@@ -15,7 +15,7 @@ const styles = `
   main{min-width:0;min-height:100vh}header{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 2.25rem;border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);box-shadow:0 2px 14px rgba(23,58,44,.04)}
   header span{color:var(--muted);font-size:.82rem}.content{padding:2.25rem}
   .eyebrow{margin:0 0 .35rem;color:var(--red);font-size:.72rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
-  h1{margin:0;font-family:Georgia,serif;font-size:clamp(2rem,4vw,3rem)}h2{margin:0 0 1rem;color:var(--navy);font-family:Georgia,serif}
+  h1{margin:0;font-family:"Plus Jakarta Sans",var(--bs-body-font-family),sans-serif;font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.045em}h2{margin:0 0 1rem;color:var(--navy);font-family:"Plus Jakarta Sans",var(--bs-body-font-family),sans-serif;font-weight:800;letter-spacing:-.035em}
   .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
   .panel,.stat-card{padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:#fff;box-shadow:0 .35rem 1.2rem rgba(23,58,44,.04)}
   .panel{margin-top:1.25rem;overflow-x:auto}.panel:first-of-type{margin-top:0}
@@ -92,6 +92,9 @@ export function adminPage(username, active, title, content) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" type="image/png" href="/assets/banser-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <title>${escapeHtml(title)} | SIM BANSER JATIM</title>
   <style>${styles}</style>
