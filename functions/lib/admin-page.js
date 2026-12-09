@@ -8,7 +8,7 @@ const styles = `
   .brand{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;font-weight:900}
   .brand-mark{width:42px;height:42px;display:grid;place-items:center;overflow:hidden;padding:2px;border:1px solid #f2cd62;border-radius:11px;background:#fff;flex:none}
   .brand-mark img{display:block;width:100%;height:100%;border-radius:8px;object-fit:contain}
-  nav a{display:block;margin:.35rem 0;padding:.75rem .85rem;border-radius:.7rem;color:#d4e2da;text-decoration:none;font-size:.88rem;font-weight:700;transition:background .18s ease,color .18s ease}
+  nav a{display:block;margin:.35rem 0;padding:.7rem .8rem;border-radius:.7rem;color:#d4e2da;text-decoration:none;font-size:.82rem;font-weight:700;transition:background .18s ease,color .18s ease}
   nav a:hover{background:rgba(255,255,255,.1);color:#fff}
   nav a.active{background:rgba(242,205,98,.16);color:#f2cd62}
   .logout{position:absolute;left:1.25rem;right:1.25rem;bottom:1.25rem;display:block;padding:.75rem;border:1px solid rgba(255,255,255,.18);border-radius:.65rem;color:#fff;text-align:center;text-decoration:none;font-size:.85rem;font-weight:900}
@@ -19,12 +19,12 @@ const styles = `
   .page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
   .panel,.stat-card{padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:#fff;box-shadow:0 .35rem 1.2rem rgba(23,58,44,.04)}
   .panel{margin-top:1.25rem;overflow-x:auto}.panel:first-of-type{margin-top:0}
-  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem}
-  .stat-label{color:var(--muted);font-size:.8rem}.stat-value{display:block;margin-top:.35rem;color:var(--navy);font-family:Georgia,serif;font-size:2rem;font-weight:900}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem;margin-bottom:1.25rem}
+  .stat-label{color:var(--muted);font-size:.75rem}.stat-value{display:block;margin-top:.25rem;color:var(--navy);font-size:1.7rem;font-weight:800;letter-spacing:-.04em}
   .module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-  .module-card{display:flex;min-height:150px;flex-direction:column;justify-content:space-between;padding:1.25rem;border:1px solid var(--line);border-radius:1rem;background:#fff;text-decoration:none;color:inherit}
+  .module-card{display:flex;min-height:132px;flex-direction:column;justify-content:space-between;padding:1.1rem;border:1px solid var(--line);border-radius:1rem;background:#fff;text-decoration:none;color:inherit}
   .module-card:hover{border-color:var(--gold);box-shadow:0 10px 24px rgba(17,31,53,.08)}
-  .module-card h2{margin:0 0 .4rem;font-size:1.35rem}.module-card p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.6}
+  .module-card h2{margin:0 0 .35rem;font-size:1.12rem}.module-card p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.55}
   .module-link{margin-top:1rem;color:var(--red);font-size:.82rem;font-weight:900}
   .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
   .field{display:flex;min-width:0;flex-direction:column;gap:.4rem}.field.full{grid-column:1/-1}
@@ -117,7 +117,7 @@ export function adminPage(username, active, title, content) {
     <a class="logout" href="/logout">Keluar</a>
   </aside>
   <main class="admin-main">
-    <header class="navbar bg-white"><strong>${escapeHtml(title)}</strong><span>Masuk sebagai ${escapeHtml(username)}</span></header>
+    <header class="navbar bg-white"><strong>Panel Administrasi</strong><span>Masuk sebagai ${escapeHtml(username)}</span></header>
     <div class="content container-fluid">${content}</div>
   </main>
 </body>
