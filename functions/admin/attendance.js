@@ -1,0 +1,181 @@
+import {
+  adminPage,
+  escape,
+  htmlResponse,
+  messageFromQuery,
+  redirectAfterPost,
+  requireAdmin,
+  validateDate,
+} from "../lib/admin-page.js";
+
+const TOTAL_MATERIALS = 22;
+const POINTS_PER_MATERIAL = 10;
+const MAX_SCORE = TOTAL_MATERIALS * POINTS_PER_MATERIAL;
+
+function activityName(event) {
+  return event.cohort_number !== null && event.cohort_number !== undefined
+    ? `${event.program_name} Angkatan ke-${event.cohort_number}`
+    : event.name;
+}
+
+function attendanceForm(events, participants, members, selectedTrainingId) {
+  if (!events.length) {
+    return `<section class="panel"><h2>Catat presensi</h2><div class="empty">Tambahkan kegiatan diklat terlebih dahulu.</div></section>`;
+  }
+  return `<section class="panel">
+    <h2>Catat presensi kegiatan</h2>
+    <p class="muted">Presensi peserta dicatat saat kegiatan berlangsung dan menjadi acuan kelulusan. Setiap materi yang dihadiri bernilai ${POINTS_PER_MATERIAL} poin; ${TOTAL_MATERIALS} materi bernilai ${MAX_SCORE} poin (100%). Hanya peserta yang lolos screening administrasi yang dapat dicatat.</p>
+    <form method="post" action="/admin/attendance">
+      <div class="form-grid">
+        <div class="field"><label for="training_id">Kegiatan diklat *</label><select id="training_id" name="training_id" required>${events.map((event) => `<option value="${event.id}"${event.id === selectedTrainingId ? " selected" : ""}>${escape(activityName(event))}</option>`).join("")}</select></div>
+        <div class="field"><label for="attendance_type">Peran *</label><select id="attendance_type" name="attendance_type" required><option value="peserta">Peserta</option><option value="skolat">Personel SKOLAT</option></select></div>
+        <div class="field" id="material-field"><label for="material_number">Materi ke- *</label><select id="material_number" name="material_number" required>${Array.from({ length: TOTAL_MATERIALS }, (_, index) => `<option value="${index + 1}">Materi ${index + 1}</option>`).join("")}</select></div>
+        <div class="field"><label for="attendance_date">Tanggal presensi *</label><input id="attendance_date" name="attendance_date" type="date" value="${new Date().toISOString().slice(0, 10)}" required></div>
+        <div class="field"><label for="status">Status *</label><select id="status" name="status" required><option value="hadir">Hadir</option><option value="izin">Izin</option><option value="sakit">Sakit</option><option value="alpa">Alpa</option></select></div>
+        <div class="field full"><label for="member_id">Nama *</label><select id="member_id" name="member_id" required>
+          <option value="">Pilih nama...</option>
+          <optgroup id="participant-options" label="Peserta lolos screening">${participants.map((participant) => `<option value="${participant.member_id}" data-training-id="${participant.training_id}">${escape(participant.full_name)} — ${escape(participant.training_name)}</option>`).join("")}</optgroup>
+          <optgroup id="skolat-options" label="Anggota untuk presensi SKOLAT" hidden>${members.map((member) => `<option value="${member.id}">${escape(member.full_name)}${member.membership_number ? ` — ${escape(member.membership_number)}` : ""}</option>`).join("")}</optgroup>
+        </select><span id="participant-hint" class="hint">Daftar hanya menampilkan peserta yang lolos screening untuk kegiatan terpilih.</span><span id="participant-empty" class="hint" hidden>Belum ada peserta yang lolos screening untuk kegiatan ini.</span><span id="skolat-empty" class="hint" hidden>Belum ada data anggota untuk presensi SKOLAT.</span></div>
+        <div class="field full"><label for="notes">Catatan</label><input id="notes" name="notes" maxlength="300"></div>
+      </div>
+      <div class="actions"><button class="button" type="submit">Simpan presensi</button></div>
+    </form>
+    <script>
+      (() => {
+        const training = document.getElementById("training_id");
+        const role = document.getElementById("attendance_type");
+        const materialField = document.getElementById("material-field");
+        const material = document.getElementById("material_number");
+        const member = document.getElementById("member_id");
+        const participantGroup = document.getElementById("participant-options");
+        const skolatGroup = document.getElementById("skolat-options");
+        const participantOptions = Array.from(participantGroup.querySelectorAll("option"));
+        const participantHint = document.getElementById("participant-hint");
+        const participantEmpty = document.getElementById("participant-empty");
+        const skolatEmpty = document.getElementById("skolat-empty");
+        const skolatCount = skolatGroup.querySelectorAll("option").length;
+        function updateOptions() {
+          const isSkolat = role.value === "skolat";
+          materialField.hidden = isSkolat;
+          material.required = !isSkolat;
+          participantGroup.hidden = isSkolat;
+          skolatGroup.hidden = !isSkolat;
+          participantHint.hidden = isSkolat;
+          skolatEmpty.hidden = !isSkolat || skolatCount > 0;
+          let eligibleCount = 0;
+          participantOptions.forEach((option) => {
+            const eligible = !isSkolat && option.dataset.trainingId === training.value;
+            option.disabled = !eligible;
+            if (eligible) eligibleCount += 1;
+          });
+          participantEmpty.hidden = isSkolat || eligibleCount > 0;
+          member.value = "";
+        }
+        training.addEventListener("change", function () {
+          window.location.href = "/admin/attendance?training_id=" + encodeURIComponent(training.value);
+        });
+        role.addEventListener("change", updateOptions);
+        updateOptions();
+      })();
+    </script>
+  </section>`;
+}
+
+function graduationList(rows) {
+  if (!rows.length) return `<div class="empty">Belum ada peserta yang lolos screening untuk kegiatan ini.</div>`;
+  return `<div class="panel"><h2>Rekap kelulusan peserta</h2><p class="muted">Kelulusan tercapai setelah hadir pada seluruh ${TOTAL_MATERIALS} materi (${MAX_SCORE} poin / 100%).</p><div class="table-wrap"><table>
+    <thead><tr><th>Nama</th><th>Materi hadir</th><th>Nilai</th><th>Persentase</th><th>Status kelulusan</th></tr></thead>
+    <tbody>${rows.map((row) => {
+      const points = Number(row.points) || 0;
+      const attended = Number(row.attended_materials) || 0;
+      const percentage = (points / MAX_SCORE * 100).toFixed(1);
+      const graduated = points === MAX_SCORE;
+      return `<tr><td>${escape(row.full_name)}</td><td>${attended}/${TOTAL_MATERIALS}</td><td>${points}/${MAX_SCORE}</td><td>${percentage}%</td><td><span class="badge">${graduated ? "Lulus" : "Belum lulus"}</span></td></tr>`;
+    }).join("")}</tbody>
+  </table></div></div>`;
+}
+
+function attendanceList(records) {
+  if (!records.length) return `<div class="empty">Belum ada catatan presensi.</div>`;
+  return `<div class="panel"><h2>Riwayat presensi</h2><div class="table-wrap"><table>
+    <thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Nama</th><th>Peran</th><th>Materi</th><th>Status</th><th>Catatan</th></tr></thead>
+    <tbody>${records.map((record) => `<tr><td>${escape(record.attendance_date)}</td><td>${escape(record.training_name)}</td><td>${escape(record.full_name)}</td><td>${record.attendance_type === "skolat" ? "SKOLAT" : "Peserta"}</td><td>${record.material_number ? `Materi ${record.material_number}` : "—"}</td><td><span class="badge">${escape(record.status)}</span></td><td>${escape(record.notes || "—")}</td></tr>`).join("")}</tbody>
+  </table></div></div>`;
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const auth = await requireAdmin(request, env);
+  if (auth.response) return auth.response;
+
+  if (request.method === "POST") {
+    const form = await request.formData();
+    const trainingId = Number(form.get("training_id"));
+    const rawMemberId = String(form.get("member_id") || "").trim();
+    const memberId = rawMemberId ? Number(rawMemberId) : 0;
+    const attendanceType = String(form.get("attendance_type") || "");
+    const materialNumber = Number(form.get("material_number"));
+    const attendanceDate = String(form.get("attendance_date") || "").trim();
+    const status = String(form.get("status") || "");
+    const notes = String(form.get("notes") || "").trim();
+    const validIds = Number.isSafeInteger(trainingId) && trainingId > 0 && Number.isSafeInteger(memberId) && memberId > 0;
+    const validRole = attendanceType === "peserta" || attendanceType === "skolat";
+    const validStatus = ["hadir", "izin", "sakit", "alpa"].includes(status);
+    const validMaterial = attendanceType !== "peserta"
+      || (Number.isSafeInteger(materialNumber) && materialNumber >= 1 && materialNumber <= TOTAL_MATERIALS);
+    if (!validIds || !validRole || !validStatus || !validMaterial || !validateDate(attendanceDate) || notes.length > 300) {
+      return redirectAfterPost(request, "/admin/attendance?error=Periksa%20kembali%20data%20presensi.");
+    }
+
+    const training = await env.DB.prepare("SELECT id FROM training_events WHERE id = ?").bind(trainingId).first();
+    if (!training) return redirectAfterPost(request, "/admin/attendance?error=Kegiatan%20diklat%20tidak%20ditemukan.");
+    const member = await env.DB.prepare("SELECT id FROM members WHERE id = ?").bind(memberId).first();
+    if (!member) return redirectAfterPost(request, "/admin/attendance?error=Anggota%20tidak%20ditemukan.");
+    if (attendanceType === "peserta") {
+      const eligible = await env.DB.prepare(
+        "SELECT id FROM training_participants WHERE training_id = ? AND member_id = ? AND screening_status = 'lolos'"
+      ).bind(trainingId, memberId).first();
+      if (!eligible) {
+        return redirectAfterPost(request, "/admin/attendance?error=Peserta%20harus%20terdaftar%20dan%20lolos%20screening%20untuk%20kegiatan%20ini.");
+      }
+      await env.DB.prepare(
+        "INSERT INTO training_material_attendance (training_id, member_id, material_number, attendance_date, status, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (training_id, member_id, material_number) DO UPDATE SET attendance_date = excluded.attendance_date, status = excluded.status, notes = excluded.notes"
+      ).bind(trainingId, memberId, materialNumber, attendanceDate, status, notes, new Date().toISOString()).run();
+    } else {
+      const existing = await env.DB.prepare(
+        "SELECT id FROM attendance_records WHERE training_id = ? AND member_id = ? AND attendance_type = ? AND attendance_date = ?"
+      ).bind(trainingId, memberId, attendanceType, attendanceDate).first();
+      if (existing) return redirectAfterPost(request, "/admin/attendance?error=Presensi%20untuk%20anggota%20ini%20sudah%20dicatat%20pada%20tanggal%20tersebut.");
+      await env.DB.prepare(
+        "INSERT INTO attendance_records (training_id, member_id, attendance_type, attendance_date, status, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(trainingId, memberId, attendanceType, attendanceDate, status, notes, new Date().toISOString()).run();
+    }
+    return redirectAfterPost(request, `/admin/attendance?training_id=${trainingId}&saved=1`);
+  }
+
+  if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405 });
+  const url = new URL(request.url);
+  const [{ results: events }, { results: participants }, { results: members }, { results: records }] = await Promise.all([
+    env.DB.prepare(
+      "SELECT e.id, e.name, e.cohort_number, p.name AS program_name FROM training_events e JOIN training_programs p ON p.code = e.program_code ORDER BY e.starts_on DESC"
+    ).all(),
+    env.DB.prepare(
+      "SELECT tp.training_id, m.id AS member_id, m.full_name, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name FROM training_participants tp JOIN training_events e ON e.id = tp.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = tp.member_id WHERE tp.screening_status = 'lolos' ORDER BY e.starts_on DESC, m.full_name COLLATE NOCASE"
+    ).all(),
+    env.DB.prepare("SELECT id, full_name, membership_number FROM members ORDER BY full_name COLLATE NOCASE").all(),
+    env.DB.prepare(
+      "SELECT attendance_date, attendance_type, status, notes, training_name, full_name, material_number FROM (SELECT a.attendance_date, a.attendance_type, a.status, a.notes, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name, m.full_name, NULL AS material_number, a.id AS record_id FROM attendance_records a JOIN training_events e ON e.id = a.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = a.member_id UNION ALL SELECT a.attendance_date, 'peserta' AS attendance_type, a.status, a.notes, CASE WHEN e.cohort_number IS NOT NULL THEN p.name || ' Angkatan ke-' || e.cohort_number ELSE e.name END AS training_name, m.full_name, a.material_number, a.material_number AS record_id FROM training_material_attendance a JOIN training_events e ON e.id = a.training_id JOIN training_programs p ON p.code = e.program_code JOIN members m ON m.id = a.member_id) ORDER BY attendance_date DESC, record_id DESC LIMIT 200"
+    ).all(),
+  ]);
+  const message = url.searchParams.has("saved")
+    ? `<div class="notice success" role="status">Catatan presensi berhasil disimpan.</div>`
+    : messageFromQuery(url);
+  const requestedTrainingId = Number(url.searchParams.get("training_id"));
+  const selectedTrainingId = events.some((event) => event.id === requestedTrainingId) ? requestedTrainingId : events[0]?.id;
+  const graduationRows = selectedTrainingId ? await env.DB.prepare(
+    "SELECT m.full_name, COUNT(CASE WHEN a.status = 'hadir' THEN 1 END) AS attended_materials, COALESCE(SUM(CASE WHEN a.status = 'hadir' THEN ? ELSE 0 END), 0) AS points FROM training_participants tp JOIN members m ON m.id = tp.member_id LEFT JOIN training_material_attendance a ON a.training_id = tp.training_id AND a.member_id = tp.member_id WHERE tp.training_id = ? AND tp.screening_status = 'lolos' GROUP BY tp.member_id, m.full_name ORDER BY m.full_name COLLATE NOCASE"
+  ).bind(POINTS_PER_MATERIAL, selectedTrainingId).all() : { results: [] };
+  const content = `<div class="page-heading"><div><p class="eyebrow">Kehadiran kegiatan</p><h1>Presensi Diklat</h1></div></div>${message}${attendanceForm(events, participants, members, selectedTrainingId)}${selectedTrainingId ? graduationList(graduationRows.results) : ""}${attendanceList(records)}`;
+  return htmlResponse(adminPage(auth.session.username, "attendance", "Presensi", content));
+}

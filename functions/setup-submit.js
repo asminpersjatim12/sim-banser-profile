@@ -1,7 +1,7 @@
 import { randomHex, hashPassword, createSession } from "./lib/auth.js";
 
 function errorPage(error) {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup Admin | SIM BANSER JATIM</title><meta http-equiv="refresh" content="4;url=/setup"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:Arial,sans-serif;background:linear-gradient(135deg,#111f35,#9f1d24);color:#fff"><main><strong>${error}</strong><p><a style="color:#fff" href="/setup">Kembali ke setup</a></p></main></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setup Admin | SIM BANSER JATIM</title><link rel="icon" type="image/png" href="/assets/banser-logo.png"><meta http-equiv="refresh" content="4;url=/setup"></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:Arial,sans-serif;background:linear-gradient(135deg,#111f35,#9f1d24);color:#fff"><main><strong>${error}</strong><p><a style="color:#fff" href="/setup">Kembali ke setup</a></p></main></body></html>`;
 }
 
 export async function onRequest(context) {
